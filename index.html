@@ -1505,6 +1505,11 @@ body.side-min .s-env{display:none}
 .um-menu:before{display:none}
 .um-it.out{position:sticky;bottom:-8px;z-index:3;margin-top:6px;background:#fff;border-radius:12px;box-shadow:0 -10px 14px -6px rgba(8,24,43,.14);padding-top:12px;padding-bottom:12px}
 .um-it.out:hover,.um-it.out:focus-visible{background:#FDECEA}
+</style><style id="umScrollCss2">
+/* v32 : le menu du compte passe AU-DESSUS de la barre Flash info (elle masquait « Se déconnecter ») */
+header.top:has(.um.open){z-index:90}
+.um-menu{max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px)}
+.um-menu .um-it.out{bottom:0}
 </style></head>
 <body>
 <div id="sgGate" role="dialog" aria-modal="true" aria-label="Accès à SIG-DATA">
