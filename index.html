@@ -3241,10 +3241,10 @@ const awCfg=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('sigdata_aw_cf
 const AW=(function(){
   const cfg=awCfg(),DB=cfg.databaseId||'sigdata',TEAM='sa';
   const SDK='https://cdn.jsdelivr.net/npm/appwrite@16.0.2/dist/iife/sdk.js';
-  let boot_,acc,dbs,tm,Q,ID,P,R;
+  let boot_,acc,dbs,tm,Q,ID,P,R,CLI;
   const load=()=>window.Appwrite?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src=SDK;s.onload=ok;s.onerror=()=>ko(new Error('Module Appwrite introuvable : vérifiez la connexion internet.'));document.head.appendChild(s)});
   const boot=()=>boot_||(boot_=(async()=>{try{await load();const A=window.Appwrite,cl=new A.Client().setEndpoint(cfg.endpoint).setProject(cfg.projectId);
-    acc=new A.Account(cl);dbs=new A.Databases(cl);tm=new A.Teams(cl);Q=A.Query;ID=A.ID;P=A.Permission;R=A.Role;return 1}catch(e){boot_=null;throw e}})());
+    CLI=cl;acc=new A.Account(cl);dbs=new A.Databases(cl);tm=new A.Teams(cl);Q=A.Query;ID=A.ID;P=A.Permission;R=A.Role;return 1}catch(e){boot_=null;throw e}})());
   const authEmail=id=>id.includes('@')?id:id+'@login.statmen.ci';
   const here=()=>location.origin+location.pathname;
   function fail(e){const t=(e&&e.type)||'',c=e&&e.code;let m=null;
@@ -3286,11 +3286,18 @@ const AW=(function(){
      await dbs.createDocument(DB,'users',uid,enc(p),selfPerms(uid));
      return Object.assign({id:uid},p)}),
    login:(id,pw)=>run(async()=>{
-     try{await acc.deleteSession('current')}catch(e){}
-     await acc.createEmailPasswordSession(authEmail(id),pw);const u=await acc.get(),p=await prof(u.$id);
+     /* v34 : on repart d'une session propre, puis on VÉRIFIE que la session ouverte est bien celle du compte demandé
+        (sinon le navigateur gardait la session du super administrateur et affichait son identité) */
+     const want=authEmail(id).toLowerCase(),wipe=()=>{try{localStorage.removeItem('cookieFallback')}catch(e){}try{CLI.setSession('')}catch(e){}};
+     try{await acc.deleteSession('current')}catch(e){}wipe();
+     const ses=await acc.createEmailPasswordSession(authEmail(id),pw);let u=await acc.get();
+     if(String(u.email||'').toLowerCase()!==want){wipe();try{if(ses&&ses.secret)CLI.setSession(ses.secret)}catch(e){}u=await acc.get()}
+     if(String(u.email||'').toLowerCase()!==want){try{await acc.deleteSession('current')}catch(e){}wipe();throw new Error('La session de l\'ancien compte est restée ouverte dans ce navigateur. Fermez toutes les fenêtres du site, puis reconnectez-vous.')}
+     const p=await prof(u.$id);
+     if(p&&p.active&&authEmail(String(p.ident||'')).toLowerCase()!==want){try{await acc.deleteSession('current')}catch(e){}wipe();throw new Error('Profil incohérent pour cet identifiant : contactez le super administrateur.')}
      if(!p||!p.active){try{await acc.deleteSession('current')}catch(e){}throw new Error(p?'Ce compte est désactivé. Contactez le super administrateur.':'Ce compte n\'est plus autorisé. Contactez le super administrateur.')}
      p.last=new Date().toISOString();try{await patch('users',p.id,{last:p.last})}catch(e){}return p}),
-   logout:()=>run(()=>acc.deleteSession('current')),
+   logout:()=>run(async()=>{try{await acc.deleteSession('current')}finally{try{localStorage.removeItem('cookieFallback')}catch(e){}try{CLI.setSession('')}catch(e){}}}),
    list:()=>run(async()=>(await all('users')).filter(d=>!d.$id.startsWith('key_')).map(dec).sort((a,b)=>String(a.created).localeCompare(String(b.created)))),
    create:o=>run(async()=>{
      if(o.role==='super_admin')throw new Error('Avec Appwrite, un second super administrateur s\'ajoute dans Appwrite > Auth > Teams > « Super administrateurs ». Créez ce compte avec un autre profil puis ajoutez-le à l\'équipe.');
