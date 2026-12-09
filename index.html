@@ -3357,13 +3357,21 @@ function dl(name,text,type){const a=document.createElement('a');a.href=URL.creat
 const csv=rows=>'﻿'+rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copié dans le presse-papiers')}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');toast('Copié dans le presse-papiers')}catch(_){toast('Copie impossible : sélectionnez et copiez à la main')}x.remove()}};
 const log=(a,t)=>S.log(a,t);
-function updateUI(){window.SGGate&&setTimeout(SGGate.sync,0);document.body.classList.toggle('is-in',!!me);document.body.classList.toggle('is-sa',isSA());document.body.classList.toggle('is-adm',!!me&&(me.role==='super_admin'||me.role==='admin_national'));const t=$('#authTxt');if(t)t.textContent=me?(me.name.split(' ')[0]||me.ident):'Connexion';umSync()}
+let __lastMe='';function updateUI(){{const k=me?me.id:'';if(k!==__lastMe){__lastMe=k;users=[];audit=[]}}window.SGGate&&setTimeout(SGGate.sync,0);document.body.classList.toggle('is-in',!!me);document.body.classList.toggle('is-sa',isSA());document.body.classList.toggle('is-adm',!!me&&(me.role==='super_admin'||me.role==='admin_national'));const t=$('#authTxt');if(t)t.textContent=me?(me.name.split(' ')[0]||me.ident):'Connexion';umSync()}
 function umSync(){const m=$('#um');if(!m)return;if(isSA()&&!users.length)refresh().catch(()=>{});if(!me){m.classList.remove('open');$('#authBtn').setAttribute('aria-expanded','false');return}const r=ROLES[me.role]||['Utilisateur','#1F6FEB'];$('#umAv').textContent=ini(me.name);const a=$('#umAv2');a.textContent=ini(me.name);a.style.setProperty('--c',r[1]);$('#umName').textContent=me.name;$('#umId').textContent=me.ident+(me.struct?' · '+me.struct:'');$('#umRole').textContent=r[0]}
 function umOpen(v){const m=$('#um');m.classList.toggle('open',v);if(v&&!me){const u=$('#umSetup');u.style.display=window.__ns===true?'flex':'none';S.needSetup().then(n=>{window.__ns=n;u.style.display=n?'flex':'none'}).catch(()=>{})}$('#authBtn').setAttribute('aria-expanded',v?'true':'false')}
 const fbLink=()=>cloud?'':`<button type="button" class="lnk" data-go="fb">${ic('db')} Relier à Firebase (comptes partagés entre appareils)</button>`;
 const checkIdent=(v,type)=>type==='email'?(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)?'':'Adresse e-mail invalide.'):(/^[a-z0-9._-]{3,32}$/.test(v)?'':'Login invalide : 3 à 32 caractères (lettres, chiffres, point, tiret, underscore).');
 const saCount=()=>users.filter(u=>u.role==='super_admin'&&u.active).length;
-const refresh=async()=>{const all=await S.list();users=all.filter(u=>!isSA()||u.id===me.id||!u.createdBy||u.createdBy===me.id);if(me){const m=all.find(u=>u.id===me.id);if(m)me=m}};
+/* v33 : règle de visibilité des comptes (appliquée à TOUS les profils)
+   - super administrateur : son compte + les comptes qu'il a créés (+ anciens comptes sans créateur)
+   - administrateur national : son compte + ceux qu'il a lui-même créés ; jamais un super administrateur
+   - tous les autres profils : uniquement leur propre compte */
+const canSeeUser=u=>{if(!me||!u)return false;if(u.id===me.id)return true;
+ if(me.role==='super_admin')return !u.createdBy||u.createdBy===me.id;
+ if(me.role==='admin_national')return u.role!=='super_admin'&&u.createdBy===me.id;
+ return false};
+const refresh=async()=>{const all=await S.list();users=me?all.filter(canSeeUser):[];if(me){const m=all.find(u=>u.id===me.id);if(m)me=m}};
 
 /* ---- vues ---- */
 async function viewLogin(){
@@ -3535,7 +3543,7 @@ async function viewConsole(t,fast){
   if(!isSA())return;tab=t||tab||'users';
   if(!fast&&users.length&&(tab==='users'||tab==='new'||tab==='bulk')){const t0=tab;viewConsole(t0,true);if(t0==='users')refresh().then(()=>{if(tab===t0&&$$b('.mtabs'))viewConsole(t0,true)}).catch(()=>{});else refresh().catch(()=>{});return}
   if(fast){}else
-  try{if(tab==='users'||tab==='bulk'||tab==='new')await refresh();if(tab==='log')audit=(await S.auditList()).filter(a=>!isSA()||a.by===me.ident||users.some(u=>u.ident===a.target))}catch(e){toast(e.message)}
+  try{if(tab==='users'||tab==='bulk'||tab==='new')await refresh();if(tab==='log')audit=(await S.auditList()).filter(a=>isSA()?(a.by===me.ident||users.some(u=>u.ident===a.target)):a.by===me.ident)}catch(e){toast(e.message)}
   const body={users:tUsers,new:tNew,bulk:tBulk,log:tLog,sec:tSec}[tab]();
   show(head('gear','Administration des utilisateurs','Réservée au super administrateur · '+esc(me.name)+' · comptes créés par vous')+
    `<div class="mtabs">${TABS.map(x=>`<button class="mtab${x[0]===tab?' on':''}" data-tab="${x[0]}">${ic(x[1])}${x[2]}</button>`).join('')}</div><div class="mbody"><div class="modeb ${cloud?'cl':'lo'}">${ic(cloud?'wifi':'laptop')}<span>${esc(S.label)}</span>${cloud?'':`<button data-go="fb">Relier à Firebase</button>`}</div>${body}</div>`,true);
@@ -6031,7 +6039,7 @@ const _upd=updateUI;updateUI=function(){_upd();if(isSA())refreshRem()};
 window.StatMenForms={formsList:()=>S.formsList(),formSave:f=>S.formSave(f),subList:()=>S.subList(),formLink};
 if(PUBID)openPublic(PUBID);
 
-window.StatMenAuth={mode:S.mode};window.StatMenAPI={S,isSA:()=>isSA()};
+window.StatMenAuth={mode:S.mode};window.StatMenAPI={S,isSA:()=>isSA(),visibleAccounts:async()=>{await refresh();return users.map(u=>u.ident)}};
 })();
 </script>
 <script>
