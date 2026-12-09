@@ -1472,8 +1472,58 @@ body.side-min .s-env{display:none}
 .s-env b{font:800 12.5px/1.35 var(--f-head);letter-spacing:.06em;text-wrap:balance}
 .s-env .nw{display:inline;margin:0;font:inherit;color:inherit;white-space:nowrap}
 </style>
-</head>
+<style id="sgnCss">
+.sgn-b{position:relative}.sgn-n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#E53935;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff}
+.sgn-b.ring svg{animation:sgnr 1s ease 2}@keyframes sgnr{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-6deg)}}
+#sgnP{position:fixed;top:76px;right:12px;width:min(92vw,380px);max-height:70vh;overflow:auto;background:#fff;border:1px solid #D5DAE2;border-top:4px solid #FF6A00;border-radius:12px;box-shadow:0 14px 40px rgba(13,33,55,.25);z-index:9999;display:none}
+#sgnP.on{display:block}#sgnP header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #EEF1F5;position:sticky;top:0;background:#fff}
+#sgnP header b{font-size:14px;color:#0D2137}#sgnP header button{border:0;background:none;color:#00794B;font-weight:700;cursor:pointer;font-size:12px}
+#sgnP a{display:block;padding:10px 14px;border-bottom:1px solid #F1F3F7;text-decoration:none;color:#0D2137}#sgnP a:hover{background:#FFF4EA}
+#sgnP a.new{background:#F0FAF4;border-left:4px solid #009E60}#sgnP a b{display:block;font-size:13px}#sgnP a span{display:block;font-size:12px;color:#4A5870;margin-top:2px}#sgnP a small{color:#6B7788;font-size:11px}
+#sgnP p{padding:18px;text-align:center;color:#6B7788;margin:0}
+</style><style id="sgGateCss">
+#sgGate{position:fixed;inset:0;z-index:136;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;overflow-y:auto;background:radial-gradient(900px 500px at 12% 8%,rgba(255,106,0,.16),transparent 60%),radial-gradient(900px 520px at 92% 96%,rgba(0,168,89,.16),transparent 60%),#FFFDF9;font-family:inherit}
+#sgGate[hidden]{display:none!important}
+#sgGate .sgg-bar{position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#FF6A00 0 33.3%,#fff 33.3% 66.6%,#00A859 66.6% 100%);box-shadow:0 1px 0 #E6E9EF}
+#sgGate .sgg-card{width:min(94vw,430px);background:#EEF8F1;border:1px solid #CFE8D8;border-radius:22px;box-shadow:0 24px 60px rgba(13,33,55,.16);padding:26px 26px 22px}
+#sgGate .sgg-logos{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}#sgGate .sgg-logos img{height:62px;width:auto;max-width:46%;object-fit:contain}#sgGate .sgg-logos #sggArm{height:96px;max-width:50%;margin:-8px -6px -8px 0}#sgGate .sgg-logos{min-height:82px}#sgGate .sgg-logos img{mix-blend-mode:multiply}
+#sgGate h1{margin:6px 0 2px;font-size:26px;letter-spacing:.5px;color:#0D2137;text-align:center}#sgGate h1 span{color:#FF6A00}
+#sgGate .sgg-sub{text-align:center;color:#4A5870;font-size:13px;margin:0 0 4px}#sgGate .sgg-org{text-align:center;color:#00794B;font-weight:700;font-size:12px;letter-spacing:.8px;margin:0 0 16px}
+#sgGate label{display:block;font-size:12px;font-weight:700;color:#4A5870;margin:10px 0 4px}
+#sgGate input{width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid #D5DAE2;border-radius:12px;font-size:15px;background:#fff;color:#0D2137}#sgGate input:focus{outline:0;border-color:#FF6A00;box-shadow:0 0 0 3px rgba(255,106,0,.18)}
+#sgGate .sgg-pw{position:relative}#sgGate .sgg-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:#6B7788;cursor:pointer;padding:6px 8px;font-size:12px;font-weight:700}
+#sgGate .sgg-go{width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:linear-gradient(90deg,#FF6A00,#FF8A1F);color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(255,106,0,.3)}#sgGate .sgg-go:disabled{opacity:.6;cursor:wait}
+#sgGate .sgg-err{min-height:18px;margin-top:10px;color:#C0392B;font-size:13px;font-weight:600}
+#sgGate .sgg-lk{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px}#sgGate .sgg-lk button{border:0;background:none;color:#00794B;font-weight:700;font-size:13px;cursor:pointer;padding:4px 0;text-decoration:underline}
+#sgGate .sgg-st{margin:12px 0 0;font-size:12px;color:#6B7788;text-align:center}#sgGate .sgg-ft{margin-top:14px;font-size:11px;color:#6B7788;text-align:center;max-width:430px}#sgGate .sgg-cp{margin:4px 0 0;font-size:11px;color:#6B7788;text-align:center}#sgGate .sgg-ver{margin:6px 0 0;font-size:12px;font-weight:700;color:#00794B;text-align:center}
+#sgGate .sgg-setup{display:none;width:100%;margin-top:10px;padding:11px;border:1.5px dashed #00A859;border-radius:12px;background:#fff;color:#00794B;font-weight:800;cursor:pointer}
+@media print{#sgGate{display:none!important}}
+</style></head>
 <body>
+<div id="sgGate" role="dialog" aria-modal="true" aria-label="Accès à SIG-DATA">
+ <div class="sgg-bar"></div>
+ <div class="sgg-card">
+  <div class="sgg-logos"><img id="sggDep" alt="DEPS"><img id="sggArm" alt="Armoiries"></div>
+  <h1>SIG<span>-</span>DATA</h1>
+  <p class="sgg-sub">Système Intégré de Gestion des remontées de données</p>
+  <p class="sgg-org">DEPS · MENAET · CÔTE D'IVOIRE</p>
+  <form id="sggForm" autocomplete="on" novalidate>
+   <label for="sggId">E-mail ou identifiant</label>
+   <input id="sggId" autocomplete="username" placeholder="prenom.nom@exemple.ci" disabled>
+   <label for="sggPw">Mot de passe</label>
+   <div class="sgg-pw"><input id="sggPw" type="password" autocomplete="current-password" placeholder="Votre mot de passe" disabled><button type="button" id="sggEye" aria-label="Afficher le mot de passe">Afficher</button></div>
+   <div class="sgg-err" id="sggErr" role="alert"></div>
+   <button class="sgg-go" id="sggGo" type="submit" disabled>Se connecter</button>
+   <div class="sgg-lk"><button type="button" id="sggRec">Mot de passe oublié ?</button></div>
+   <button type="button" class="sgg-setup" id="sggSetup">Première configuration (super administrateur)</button>
+  </form>
+  <p class="sgg-st" id="sggSt">Vérification de votre session…</p>
+ </div>
+ <p class="sgg-ft">Accès réservé aux comptes créés par le super administrateur de la DEPS. Vos actions sont enregistrées dans le journal d'audit.</p>
+ <p class="sgg-ver" id="sggVer">v 1.0.1 · Mise à jour : mercredi 09/12/2026</p>
+ <p class="sgg-cp">© EPLUS 2026 - Tous droits réservés</p>
+</div>
+<script>if(/[?&]f=|#f=/.test(location.search+location.hash)){document.getElementById('sgGate').hidden=true}</script>
 <div class="print-head" aria-hidden="true"><table><tr><td class="l" style="width:22%"><img data-asset="dep" alt=""></td><td class="c"><b>RÉPUBLIQUE DE CÔTE D'IVOIRE</b><i>Union – Discipline – Travail</i><span>MINISTÈRE DE L'ÉDUCATION NATIONALE, DE L'ALPHABÉTISATION ET DE L'ENSEIGNEMENT TECHNIQUE</span><em>DIRECTION DES ÉTUDES, DE LA PLANIFICATION ET DES STATISTIQUES (DEPS)</em></td><td class="r" style="width:22%"><img data-asset="armPng" alt=""></td></tr></table><div class="tri2"></div><div class="pt"><b id="phTitle"></b><span id="phDate"></span></div></div>
 
 <!-- ============ SPRITE D'ICÔNES ============ -->
@@ -1562,7 +1612,7 @@ body.side-min .s-env{display:none}
           <line class="hh" id="clkH" x1="50" y1="50" x2="50" y2="28"/><line class="mm" id="clkM" x1="50" y1="50" x2="50" y2="17"/><line class="ss" id="clkS" x1="50" y1="56" x2="50" y2="12"/><circle class="hub" cx="50" cy="50" r="4.5"/></svg>
         <div class="tx"><b class="ct" id="clkTime">--:--:--</b><span class="cd" id="clkDate">&nbsp;</span></div>
       </div>
-      <button class="hb-print" id="printBtn" type="button" aria-label="Imprimer la page avec l'en-tête officiel" title="Imprimer cette page (en-tête officiel)"><svg class="ico"><use href="#i-print"/></svg></button>
+      <button class="hb-print sgn-b" id="sgnBtn" type="button" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" title="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="sgn-n" id="sgnN" hidden>0</i></button><button class="hb-print" id="printBtn" type="button" aria-label="Imprimer la page avec l'en-tête officiel" title="Imprimer cette page (en-tête officiel)"><svg class="ico"><use href="#i-print"/></svg></button>
       <div class="um" id="um"><button class="auth-btn" id="authBtn" aria-label="Connexion" aria-haspopup="menu" aria-expanded="false"><svg class="ico u-ic a-wiggle"><use href="#i-users"/></svg><span class="um-av" id="umAv">?</span><span id="authTxt">Connexion</span><svg class="ico car"><use href="#i-chevl"/></svg></button>
         <div class="um-menu" id="umMenu" role="menu" aria-label="Menu utilisateur">
           <div class="um-out"><div class="um-who"><span class="av" style="--c:#FF6A00"><svg class="ico"><use href="#i-key"/></svg></span><div><b>Bienvenue sur SIG-DATA</b><small>Connectez-vous pour accéder à votre espace</small></div></div>
@@ -3039,7 +3089,7 @@ function strength(p){let s=0;if(p.length>=8)s++;if(p.length>=12)s++;if(/[a-z]/.t
 const SL=['Très faible','Faible','Moyen','Bon','Excellent'],SC=['#D8195B','#FF6A00','#FFC400','#00C46A','#007A41'];
 
 /* ====================== COUCHE DE DONNÉES ====================== */
-const pub=u=>({id:u.id,name:u.name,ident:u.ident,type:u.type,role:u.role,struct:u.struct||'',active:u.active!==false,must:!!u.must,created:u.created,last:u.last||null});
+const pub=u=>({id:u.id,name:u.name,ident:u.ident,type:u.type,role:u.role,struct:u.struct||'',active:u.active!==false,must:!!u.must,created:u.created,last:u.last||null,createdBy:u.createdBy||''});
 
 /* ---------- Mode local (navigateur) ---------- */
 const L=(()=>{
@@ -3295,13 +3345,13 @@ function dl(name,text,type){const a=document.createElement('a');a.href=URL.creat
 const csv=rows=>'﻿'+rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copié dans le presse-papiers')}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');toast('Copié dans le presse-papiers')}catch(_){toast('Copie impossible : sélectionnez et copiez à la main')}x.remove()}};
 const log=(a,t)=>S.log(a,t);
-function updateUI(){document.body.classList.toggle('is-in',!!me);document.body.classList.toggle('is-sa',isSA());document.body.classList.toggle('is-adm',!!me&&(me.role==='super_admin'||me.role==='admin_national'));const t=$('#authTxt');if(t)t.textContent=me?(me.name.split(' ')[0]||me.ident):'Connexion';umSync()}
+function updateUI(){window.SGGate&&setTimeout(SGGate.sync,0);document.body.classList.toggle('is-in',!!me);document.body.classList.toggle('is-sa',isSA());document.body.classList.toggle('is-adm',!!me&&(me.role==='super_admin'||me.role==='admin_national'));const t=$('#authTxt');if(t)t.textContent=me?(me.name.split(' ')[0]||me.ident):'Connexion';umSync()}
 function umSync(){const m=$('#um');if(!m)return;if(isSA()&&!users.length)refresh().catch(()=>{});if(!me){m.classList.remove('open');$('#authBtn').setAttribute('aria-expanded','false');return}const r=ROLES[me.role]||['Utilisateur','#1F6FEB'];$('#umAv').textContent=ini(me.name);const a=$('#umAv2');a.textContent=ini(me.name);a.style.setProperty('--c',r[1]);$('#umName').textContent=me.name;$('#umId').textContent=me.ident+(me.struct?' · '+me.struct:'');$('#umRole').textContent=r[0]}
 function umOpen(v){const m=$('#um');m.classList.toggle('open',v);if(v&&!me){const u=$('#umSetup');u.style.display=window.__ns===true?'flex':'none';S.needSetup().then(n=>{window.__ns=n;u.style.display=n?'flex':'none'}).catch(()=>{})}$('#authBtn').setAttribute('aria-expanded',v?'true':'false')}
 const fbLink=()=>cloud?'':`<button type="button" class="lnk" data-go="fb">${ic('db')} Relier à Firebase (comptes partagés entre appareils)</button>`;
 const checkIdent=(v,type)=>type==='email'?(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)?'':'Adresse e-mail invalide.'):(/^[a-z0-9._-]{3,32}$/.test(v)?'':'Login invalide : 3 à 32 caractères (lettres, chiffres, point, tiret, underscore).');
 const saCount=()=>users.filter(u=>u.role==='super_admin'&&u.active).length;
-const refresh=async()=>{users=await S.list();if(me){const m=users.find(u=>u.id===me.id);if(m)me=m}};
+const refresh=async()=>{const all=await S.list();users=all.filter(u=>!isSA()||u.id===me.id||!u.createdBy||u.createdBy===me.id);if(me){const m=all.find(u=>u.id===me.id);if(m)me=m}};
 
 /* ---- vues ---- */
 async function viewLogin(){
@@ -3473,9 +3523,9 @@ async function viewConsole(t,fast){
   if(!isSA())return;tab=t||tab||'users';
   if(!fast&&users.length&&(tab==='users'||tab==='new'||tab==='bulk')){const t0=tab;viewConsole(t0,true);if(t0==='users')refresh().then(()=>{if(tab===t0&&$$b('.mtabs'))viewConsole(t0,true)}).catch(()=>{});else refresh().catch(()=>{});return}
   if(fast){}else
-  try{if(tab==='users'||tab==='bulk'||tab==='new')await refresh();if(tab==='log')audit=await S.auditList()}catch(e){toast(e.message)}
+  try{if(tab==='users'||tab==='bulk'||tab==='new')await refresh();if(tab==='log')audit=(await S.auditList()).filter(a=>!isSA()||a.by===me.ident||users.some(u=>u.ident===a.target))}catch(e){toast(e.message)}
   const body={users:tUsers,new:tNew,bulk:tBulk,log:tLog,sec:tSec}[tab]();
-  show(head('gear','Administration des utilisateurs','Réservée au super administrateur · '+esc(me.name))+
+  show(head('gear','Administration des utilisateurs','Réservée au super administrateur · '+esc(me.name)+' · comptes créés par vous')+
    `<div class="mtabs">${TABS.map(x=>`<button class="mtab${x[0]===tab?' on':''}" data-tab="${x[0]}">${ic(x[1])}${x[2]}</button>`).join('')}</div><div class="mbody"><div class="modeb ${cloud?'cl':'lo'}">${ic(cloud?'wifi':'laptop')}<span>${esc(S.label)}</span>${cloud?'':`<button data-go="fb">Relier à Firebase</button>`}</div>${body}</div>`,true);
 }
 function rows(){
@@ -3589,7 +3639,7 @@ async function runBulk(){
     if(!it.name)m='Nom manquant.';else if(!it.ident)m='Identifiant manquant.';else m=checkIdent(it.ident,it.ident.includes('@')?'email':'login');
     if(!m&&!role)m='Profil inconnu : « '+it.roleRaw+' ».';
     if(!m&&seen.has(it.ident))m='Identifiant déjà utilisé.';
-    if(!m){const pw=gen(12);try{await S.create({name:it.name,ident:it.ident,role,struct:it.struct,pw,must});seen.add(it.ident);ok.push([it.name,it.ident,ROLES[role][0],it.struct,pw]);continue}catch(e){m=e.message}}
+    if(!m){const pw=gen(12);try{const nu=await S.create({name:it.name,ident:it.ident,role,struct:it.struct,pw,must});try{await S.update(nu.id,{createdBy:me.id})}catch(x2){}seen.add(it.ident);ok.push([it.name,it.ident,ROLES[role][0],it.struct,pw]);continue}catch(e){m=e.message}}
     bad.push([it.line,it.name||'—',m]);
   }
   if(ok.length)log('Création en masse',ok.length+' compte(s)');
@@ -3708,7 +3758,7 @@ box.addEventListener('submit',async e=>{
     let m=checkIdent(ident,type);if(!m&&users.some(u=>u.ident===ident))m='Cet identifiant existe déjà.';
     if(!m&&!name)m='Le nom est obligatoire.';if(!m&&pw.length<8)m='Mot de passe : 8 caractères minimum.';
     if(m)return err('nErr',m);
-    btn.disabled=true;let u;try{u=await S.create({name,ident,role:$$b('#nRole').value,struct:$$b('#nStruct').value.trim(),pw,must:$$b('#nMust').checked,active:$$b('#nAct').checked})}catch(x){btn.disabled=false;return err('nErr',x.message)}
+    btn.disabled=true;let u;try{u=await S.create({name,ident,role:$$b('#nRole').value,struct:$$b('#nStruct').value.trim(),pw,must:$$b('#nMust').checked,active:$$b('#nAct').checked});try{await S.update(u.id,{createdBy:me.id});u.createdBy=me.id}catch(x2){}}catch(x){btn.disabled=false;return err('nErr',x.message)}
     log('Création du compte',ident+' ('+ROLES[u.role][0]+')');return credView(u,pw,'Compte créé');
   }
   if(f==='fEdit'&&isSA()){
@@ -3743,6 +3793,7 @@ async function logout(silent){
 $('#authBtn').onclick=e=>{e.stopPropagation();if(me&&me.must)return viewForce();umOpen(!$('#um').classList.contains('open'))};
 $('#umMenu').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const k=b.dataset.m;umOpen(false);
   if(k==='login')return viewLogin();if(k==='recov')return viewRecov();if(k==='setup')return viewSetup();if(k==='scores')return viewDash();if(k==='act')return viewAct();if(k==='eval')return viewEval();if(k==='xlform')return document.getElementById('xlFile').click();if(k==='me')return viewMe();if(k==='mypw')return viewMyPw();
+  if((k==='console'||k==='new')&&!isSA())return toast('Accès réservé au super administrateur');
   if(k==='console')return isSA()&&viewConsole('users');if(k==='new')return isSA()&&viewConsole('new');
   if(k==='visit')return isSA()&&viewVisit8();if(k==='carte')return isSA()&&(async()=>{await visitList8();viewCarte8()})();if(k==='geo')return isSA()&&viewGeo8();if(k==='models')return isSA()&&(async()=>{try{forms=await S.formsList()}catch(x){}viewModels()})();if(k==='trash')return isSA()&&(async()=>{try{[forms,subs]=await Promise.all([S.formsList(),S.subList()])}catch(x){}viewTrash('all')})();if(k==='rem')return isSA()&&viewRem('forms');if(k==='settings')return isSA()&&viewSettings('ads');
   if(k==='docs'){location.hash='#documents';return}
@@ -3751,7 +3802,31 @@ $('#umMenu').addEventListener('click',e=>{const b=e.target.closest('[data-m]');i
 document.addEventListener('click',e=>{if(!e.target.closest('#um'))umOpen(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#um').classList.contains('open')){umOpen(false);$('#authBtn').focus()}});
 const sa=$('#sAdmin');if(sa)sa.onclick=e=>{e.preventDefault();if(isSA())viewConsole('users')};
-S.init().then(u=>{me=u;updateUI();if(me&&me.must)viewForce()});
+/* ---- Écran d'accès (comme Le Perroquet) : connexion d'abord, plateforme ensuite ---- */
+window.SGGate=(()=>{const g=$('#sgGate');if(!g)return{ready(){},sync(){}};let inited=false,wasShown=null;
+ const gi=$('#sggId'),gp=$('#sggPw'),go=$('#sggGo'),er=$('#sggErr'),st=$('#sggSt'),su=$('#sggSetup');
+ try{$('#sggDep').src=window.__A.dep;$('#sggArm').src=window.__A.arm}catch(e){}
+ const apps=()=>[...document.body.children].filter(e=>e!==g&&!e.classList.contains('mdl')&&e.tagName!=='SCRIPT'&&e.tagName!=='STYLE');
+ const gerr=m=>{er.textContent=m||''};
+ function sync(){if(PUBID){g.hidden=true;return}
+  const show=inited&&!(me&&!me.must)||!inited;g.hidden=!show;
+  apps().forEach(e=>{try{show?e.setAttribute('inert',''):e.removeAttribute('inert')}catch(x){}});
+  if(show&&wasShown!==true&&inited){setTimeout(()=>{try{gi.focus()}catch(x){}},50)}wasShown=show}
+ function ready(){inited=true;[gi,gp,go].forEach(x=>x.disabled=false);
+  st.textContent=S.label?('● Base en ligne : '+S.label):'';
+  S.needSetup().then(n=>{window.__ns=n;su.style.display=n?'block':'none';if(n)st.textContent='Aucun super administrateur n\'est encore configuré sur cette base.'}).catch(()=>{});sync()}
+ async function login(){const now=Date.now();if(now<lock)return gerr('Trop de tentatives. Réessayez dans '+Math.ceil((lock-now)/1000)+' s.');
+  const id=idn(gi.value),pw=gp.value;if(!id||!pw)return gerr('Saisissez votre identifiant et votre mot de passe.');
+  gerr('');go.disabled=true;go.textContent='Connexion…';let u;
+  try{u=await S.login(id,pw)}catch(x){go.disabled=false;go.textContent='Se connecter';
+   if(/incorrect/.test(x.message)&&++fails>=5){lock=Date.now()+30000;fails=0;return gerr('Trop de tentatives. Patientez 30 secondes.')}return gerr(x.message)}
+  fails=0;go.disabled=false;go.textContent='Se connecter';gp.value='';me=u;log('Connexion',u.ident);updateUI();
+  if(u.must)return viewForce();toast('Bienvenue, '+u.name);if(isSA())viewConsole('users')}
+ $('#sggForm').addEventListener('submit',e=>{e.preventDefault();login()});
+ $('#sggEye').onclick=function(){const t=gp.type==='password';gp.type=t?'text':'password';this.textContent=t?'Masquer':'Afficher'};
+ $('#sggRec').onclick=()=>viewRecov();su.onclick=()=>viewSetup();
+ return{ready,sync}})();
+S.init().then(u=>{me=u;updateUI();if(me&&me.must)viewForce()}).catch(()=>{}).then(()=>SGGate.ready());
 {const q=new URLSearchParams(location.search);if(S.resetFinish&&q.get('userId')&&q.get('secret'))setTimeout(()=>viewResetAW(q.get('userId'),q.get('secret')),300)}
 setTimeout(()=>{S.needSetup().then(n=>{window.__ns=n}).catch(()=>{})},0);
 
@@ -5975,7 +6050,7 @@ async function load(n){
  try{d=await API().S.docGet(key(n))}catch(e){}
  if(!d||!d.part){d=window['PN_'+n]?JSON.parse(JSON.stringify(window['PN_'+n])):PN.emptyDS(n);d._def=1}
  return st.cache[n]=d}
-async function save(ds){delete ds._def;ds.maj=new Date().toISOString();try{await API().S.docSet(key(ds.niv),ds);toast('Données enregistrées');document.dispatchEvent(new Event('sigdata:saved'))}catch(e){toast('Échec de l\'enregistrement : '+(e.message||e))}}
+async function save(ds){delete ds._def;ds.maj=new Date().toISOString();try{await API().S.docSet(key(ds.niv),ds);toast('Données enregistrées');document.dispatchEvent(new Event('sigdata:saved'));window.SGN&&SGN.push('Rapports PNAPAS : '+PN.nivOf(ds.niv).n+' mis à jour','Nouvelles données publiées pour le niveau '+PN.nivOf(ds.niv).n+'.','#pnapas')}catch(e){toast('Échec de l\'enregistrement : '+(e.message||e))}}
 const hasData=ds=>!!(ds&&(ds.part.H[0]+ds.part.F[0]||PN.DISC.some(d=>ds.res[d.k].pre.cat.some(x=>x))));
 
 /* ----- composants ----- */
@@ -6152,7 +6227,7 @@ async function load(an,ph){
  if(!d||!d.ct){d=A.prefill(an,ph);d._def=1}
  d.cls=d.cls||A.emptyDS(an,ph).cls;d.tx=Object.assign(A.emptyDS(an,ph).tx,d.tx||{});d.vis=d.vis||[];d.exe=d.exe||[];d.imp=d.imp||[];
  return st.cache[k]=d}
-async function save(ds){delete ds._def;ds.maj=new Date().toISOString();st.cache[ck(ds.an,ds.ph)]=ds;try{await API().S.docSet(ck(ds.an,ds.ph),ds);tst('Données enregistrées');document.dispatchEvent(new Event('sigdata:saved'))}catch(e){tst('Échec de l\'enregistrement : '+(e.message||e))}}
+async function save(ds){delete ds._def;ds.maj=new Date().toISOString();st.cache[ck(ds.an,ds.ph)]=ds;try{await API().S.docSet(ck(ds.an,ds.ph),ds);tst('Données enregistrées');document.dispatchEvent(new Event('sigdata:saved'));window.SGN&&SGN.push('Test ASER mis à jour','Nouvelles données publiées : '+A.phOf(ds.ph).n+' · '+ds.an+'.','#aser')}catch(e){tst('Échec de l\'enregistrement : '+(e.message||e))}}
 const root=$('#asApp');
 /* ---------- menus (page, en-tête, panneau latéral) ---------- */
 function menuLinks(){
@@ -6877,6 +6952,45 @@ function setupPrint(){
 init();setupPrint();
 })();
 
+</script>
+<script>
+/* Notifications de mise à jour : publiées automatiquement à l'enregistrement (document « sg_notifs »), relues toutes les 2 min */
+(function(){
+ var KEY='sg_notifs',SEED=[{id:'seed-v24',t:'Rapports PNAPAS : CE1 disponible',d:'Formation du 11 au 23 juillet 2025 (41 DRENA) : effectifs, pré/post-tests, évaluation. CM1 et CM2 : remédiation provisoire.',ts:'2026-12-08T14:00:00.000Z',href:'#pnapas'}];
+ var items=SEED.slice(),seen=0,first=true,mem=null;
+ function $(i){return document.getElementById(i)}
+ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){if(v===undefined)return mem;mem=v}}
+ function api(){return window.StatMenAPI&&window.StatMenAPI.S}
+ function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function fmt(t){try{return new Date(t).toLocaleString('fr-FR',{timeZone:'Africa/Abidjan',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+ function lastSeen(){var v=ls('sgn_seen');return v?+v:Date.now()-14*864e5}
+ function unread(){var l=lastSeen();return items.filter(function(i){return Date.parse(i.ts)>l})}
+ function paint(){var n=unread().length,b=$('sgnN');if(!b)return;b.textContent=n>9?'9+':n;b.hidden=!n;
+  $('sgnBtn').setAttribute('aria-label','Notifications'+(n?' : '+n+' nouvelle(s)':''));
+  var l=lastSeen(),P=$('sgnP');if(!P)return;
+  P.innerHTML='<header><b>Mises à jour</b><button type="button" id="sgnAll">Tout marquer comme lu</button></header>'+(items.length?items.map(function(i){return '<a href="'+esc(i.href||'#')+'" class="'+(Date.parse(i.ts)>l?'new':'')+'"><b>'+esc(i.t)+'</b><span>'+esc(i.d)+'</span><small>'+fmt(i.ts)+'</small></a>'}).join(''):'<p>Aucune mise à jour pour le moment.</p>');
+  $('sgnAll').onclick=function(e){e.stopPropagation();ls('sgn_seen',String(Date.now()));paint()}}
+ function merge(rem){var m={};SEED.concat(rem||[]).forEach(function(i){if(i&&i.id)m[i.id]=i});
+  var arr=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return Date.parse(b.ts)-Date.parse(a.ts)}).slice(0,40);
+  var before=unread().length;items=arr;var after=unread();
+  if(!first&&after.length>before){var t=after[0].t;var a=$('toastT'),T=$('toast');if(a&&T){a.textContent='Mise à jour : '+t;T.classList.add('show');clearTimeout(merge.h);merge.h=setTimeout(function(){T.classList.remove('show')},4500)}var bt=$('sgnBtn');bt.classList.add('ring');setTimeout(function(){bt.classList.remove('ring')},2200)}
+  first=false;paint()}
+ function pull(){var S=api();if(!S||!S.docGet){merge([]);return}S.docGet(KEY).then(function(d){merge(d&&d.items)}).catch(function(){merge([])})}
+ window.SGN={push:function(t,d,href){var S=api();if(!S||!S.docGet||!S.docSet)return;
+  S.docGet(KEY).then(function(c){var it=(c&&c.items)||[],now=Date.now();
+   if(it.length&&it[0].t===t&&now-Date.parse(it[0].ts)<60000)return;
+   it.unshift({id:now.toString(36)+Math.random().toString(36).slice(2,6),t:t,d:d,ts:new Date(now).toISOString(),href:href||'#'});
+   return S.docSet(KEY,{items:it.slice(0,40)})}).then(pull).catch(function(){})},refresh:pull};
+ document.addEventListener('DOMContentLoaded',init);if(document.readyState!=='loading')init();
+ var done=0;function init(){if(done||!$('sgnBtn'))return;done=1;
+  var P=document.createElement('div');P.id='sgnP';P.setAttribute('role','dialog');P.setAttribute('aria-label','Notifications de mise à jour');document.body.appendChild(P);
+  $('sgnBtn').addEventListener('click',function(e){e.stopPropagation();var on=!P.classList.contains('on');P.classList.toggle('on',on);this.setAttribute('aria-expanded',on);if(on)paint()});
+  P.addEventListener('click',function(e){if(e.target.closest('a')){ls('sgn_seen',String(Date.now()));P.classList.remove('on');paint()}});
+  document.addEventListener('click',function(e){if(!P.contains(e.target))P.classList.remove('on')});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')P.classList.remove('on')});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
+  paint();setTimeout(pull,1500);setInterval(pull,120000)}
+})();
 </script>
 </body>
 </html>
