@@ -3343,7 +3343,98 @@ const AW=(function(){
 })();
 
 const web=/^https?:$/.test(location.protocol);
-const S=web&&awCfg().projectId?AW:(web&&cfgNow()?C:L);
+/* ====== Base de données Supabase ======
+   >>> COLLEZ ICI vos deux valeurs (Supabase > Project Settings > API) <<<
+   url : https://xxxxxxxx.supabase.co     key : clé « publishable » (ou « anon »)
+   Ne mettez JAMAIS la clé « secret » ou « service_role » dans ce fichier. */
+const SUPABASE_CONFIG={url:'https://tztipacsbnkrirfqfcob.supabase.co',key:'sb_publishable_FdPFmG499NZz2cs1CJanAQ_IKNqEPVT'};
+const sbOn=()=>/^https?:\/\//.test(SUPABASE_CONFIG.url)&&!!SUPABASE_CONFIG.key;
+const SB=(function(){
+  const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+  let boot_,cl;
+  const load=()=>window.supabase?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src=SDK;s.onload=ok;s.onerror=()=>{s.remove();ko(new Error('Module Supabase introuvable : vérifiez la connexion internet.'))};document.head.appendChild(s)});
+  const boot=()=>boot_||(boot_=(async()=>{try{await load();cl=window.supabase.createClient(SUPABASE_CONFIG.url.replace(/\/+$/,''),SUPABASE_CONFIG.key);return 1}catch(e){boot_=null;throw e}})());
+  const authEmail=id=>id.includes('@')?id:id+'@login.statmen.ci';
+  const here=()=>location.origin+location.pathname;
+  function fail(e){const c=(e&&e.code)||'',t=(e&&e.message)||'';
+    const M={invalid_credentials:'Identifiant ou mot de passe incorrect.',user_already_exists:'Cet identifiant existe déjà dans Supabase > Authentication > Users. Supprimez-le là-bas ou choisissez un autre identifiant.',
+     email_not_confirmed:'Désactivez « Confirm email » dans Supabase > Authentication > Sign In / Providers.',signup_disabled:'Activez « Allow new users to sign up » dans Supabase > Authentication.',
+     weak_password:'Mot de passe refusé par Supabase : trop faible.',same_password:'Le nouveau mot de passe doit être différent de l\'ancien.',
+     over_request_rate_limit:'Trop de tentatives. Réessayez dans quelques minutes.',over_email_send_rate_limit:'Trop d\'e-mails envoyés. Réessayez plus tard.',
+     PGRST202:'Base Supabase non initialisée : exécutez le script supabase_sig_data.sql dans le SQL Editor.'};
+    if(M[c])return new Error(M[c]);
+    if(/Invalid login credentials/i.test(t))return new Error(M.invalid_credentials);
+    if(/Failed to fetch|NetworkError/i.test(t))return new Error('Connexion à Supabase impossible : vérifiez internet et l\'URL du projet.');
+    if(/Invalid API key/i.test(t))return new Error('Clé Supabase invalide : vérifiez SUPABASE_CONFIG.');
+    return new Error(t||'Erreur Supabase')}
+  const run=async f=>{try{await boot();return await f()}catch(e){if(e&&e.dup)throw e;throw fail(e)}};
+  const ok=r=>{if(r.error)throw r.error;return r.data};
+  const api=async(op,a)=>ok(await cl.rpc('sig_api',{op,a:a||{}}));
+  const get=async(coll,id)=>{const x=await api('get',{coll,id});return x?Object.assign({},x,{id}):null};
+  const put=(coll,id,data)=>api('put',{coll,id,data});
+  const del=(coll,id)=>api('del',{coll,id});
+  const out=async()=>{try{await cl.auth.signOut({scope:'local'})}catch(e){}};
+  const rest=o=>{const {id,...r}=o;return r};
+  return{mode:'supabase',label:'Supabase · '+SUPABASE_CONFIG.url.replace(/^https?:\/\//,'').split('.')[0],
+   init:()=>run(async()=>{if(new URLSearchParams(location.search).get('secret')==='sb')return null;
+     const s=ok(await cl.auth.getSession()).session;if(!s)return null;
+     const p=await api('me');if(!p||!p.active){await out();return null}return p}).catch(()=>null),
+   needSetup:()=>run(()=>api('need_setup')),
+   setupAdmin:o=>run(async()=>{
+     if(!o.ident.includes('@'))throw new Error('Avec Supabase, le super administrateur doit utiliser une adresse e-mail.');
+     let r=await cl.auth.signUp({email:o.ident,password:o.pw});
+     if(r.error&&r.error.code==='user_already_exists')r=await cl.auth.signInWithPassword({email:o.ident,password:o.pw});
+     const d=ok(r);if(!d.session)throw {code:'email_not_confirmed'};
+     return api('setup',{data:{name:o.name}})}),
+   login:(id,pw)=>run(async()=>{
+     ok(await cl.auth.signInWithPassword({email:authEmail(id),password:pw}));
+     const p=await api('me');
+     if(!p||!p.active){await out();throw new Error(p?'Ce compte est désactivé. Contactez le super administrateur.':'Ce compte n\'est plus autorisé. Contactez le super administrateur.')}
+     p.last=new Date().toISOString();try{await api('touch')}catch(e){}return p}),
+   logout:()=>run(out),
+   list:()=>run(()=>api('users')),
+   create:o=>run(async()=>{
+     /* client séparé : créer le compte sans déconnecter le super administrateur */
+     const tmp=window.supabase.createClient(SUPABASE_CONFIG.url.replace(/\/+$/,''),SUPABASE_CONFIG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'sigdata-creator'}});
+     const u=ok(await tmp.auth.signUp({email:authEmail(o.ident),password:o.pw})).user;
+     if(!u)throw new Error('Supabase n\'a pas renvoyé le compte créé.');
+     const p={name:o.name,ident:o.ident,type:o.ident.includes('@')?'email':'login',role:o.role,struct:o.struct||'',active:o.active!==false,must:!!o.must,created:new Date().toISOString(),last:null,createdBy:o.createdBy||(me?me.id:'')};
+     await api('user_add',{id:u.id,data:p});return Object.assign({id:u.id},p)}),
+   update:(id,p)=>run(()=>api('user_patch',{id,data:p})),
+   remove:id=>run(()=>api('user_del',{id})),
+   resetPw:u=>run(async()=>{if(u.type!=='email')throw new Error('Un compte « login » n\'a pas d\'e-mail : sa réinitialisation n\'est pas possible depuis le site. Désactivez-le et créez un nouveau login.');
+     ok(await cl.auth.resetPasswordForEmail(u.ident,{redirectTo:here()+'?userId=sb&secret=sb'}));return{mailed:true}}),
+   recover:email=>run(async()=>{ok(await cl.auth.resetPasswordForEmail(email,{redirectTo:here()+'?userId=sb&secret=sb'}))}),
+   resetFinish:(u,s,pw)=>run(async()=>{ok(await cl.auth.updateUser({password:pw}));try{await api('pw_done')}catch(e){}await out()}),
+   changePw:(old,nw)=>run(async()=>{
+     const s=ok(await cl.auth.getSession()).session;if(!s)throw new Error('Session expirée : reconnectez-vous.');
+     if(old!=null){const r=await cl.auth.signInWithPassword({email:s.user.email,password:old});if(r.error)throw new Error('Mot de passe actuel incorrect.');if(old===nw)throw {code:'same_password'}}
+     ok(await cl.auth.updateUser({password:nw}));await api('pw_done')}),
+   log:async(a,t)=>{try{await boot();await api('log',{data:{a,target:t||''}})}catch(e){}},
+   auditList:()=>run(()=>api('audit')),
+   keyGet:id=>run(async()=>{const x=await get('keys',id);return x?x.k:null}),keySave:(id,k)=>run(()=>put('keys',id,{k})),
+   wipe:()=>run(()=>api('wipe')),
+   adsLoad:()=>run(async()=>{const [items,s]=await Promise.all([api('list',{coll:'ads'}),api('get',{coll:'settings',id:'ads'})]);return{items,slots:s||{}}}),
+   adSave:it=>run(()=>put('ads',it.id,rest(it))),
+   adDel:id=>run(()=>del('ads',id)),
+   slotsSave:s=>run(()=>put('settings','ads',s)),
+   docGet:id=>run(()=>api('get',{coll:'settings',id})),
+   docSet:(id,d)=>run(()=>d==null?del('settings',id):put('settings',id,d)),
+   formsList:()=>run(()=>api('list',{coll:'forms'})),
+   formGet:id=>run(()=>get('forms',id)),
+   formSave:f=>run(()=>put('forms',f.id,rest(f))),
+   formDel:id=>run(()=>del('forms',id)),
+   subCreate:(s,hard,soft)=>run(async()=>{const r=await api('sub_create',{id:s.id,data:rest(s),hard:hard||[],soft:soft||[]});
+     if(r&&r.dup){const x=new Error('dup');x.dup=true;throw x}}),
+   ddHas:id=>run(()=>api('dd_has',{id})),
+   ddPut:(ids,f)=>run(()=>api('dd_put',{ids,f:f||''})),
+   ddDel:ids=>run(()=>api('dd_del',{ids})),
+   subList:()=>run(()=>api('sub_list')),
+   subUpdate:(id,p)=>run(()=>api('patch',{coll:'submissions',id,data:p})),
+   subDel:id=>run(()=>del('submissions',id)),
+   backup:()=>SB.list(),restore:null};
+})();
+const S=web&&sbOn()?SB:(web&&awCfg().projectId?AW:(web&&cfgNow()?C:L));
 const cloud=S.mode!=='local';
 
 /* ====================== INTERFACE ====================== */
