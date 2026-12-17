@@ -5040,6 +5040,7 @@ function xl2form6(d){
   for(const r of d.rows.slice(hi+1)){const lab=String(r[cQ]==null?'':r[cQ]).trim();if(!lab)continue;const t=typeFromLabel6(r[cT]);let o=cC>=0?sp(r[cC]):[];
     const q=mkF(lab,t,{r:/^(oui|o|1|x|vrai)/i.test(nrm(r[cR])),o:['select','radio','checkbox'].includes(t)?o:[],h:cA>=0&&r[cA]!=null?String(r[cA]):'',min:cMi>=0&&r[cMi]!==''&&r[cMi]!=null?r[cMi]:'',max:cMa>=0&&r[cMa]!==''&&r[cMa]!=null?r[cMa]:''});
     if(['select','radio','checkbox'].includes(t)&&q.options.length<2)q.options=(q.options.length?q.options:[]).concat(['À compléter 1','À compléter 2']).slice(0,Math.max(2,q.options.length));
+    if(t==='file'&&/^photo/i.test(lab))q.cam=true;
     fl.push(q);
     if(cB>=0&&t!=='section'){const a=sp(r[cB]).map(v=>q.options.find(x=>nrm(x)===nrm(v))).filter(Boolean);if(a.length)keys[q.id]={a,p:cP>=0&&+r[cP]>=0&&r[cP]!==''?+r[cP]:1}}}
   const ty=nrm(iv('type')),meta={title:String(iv('titre')||'').trim(),description:String(iv('description')||'').trim(),confirmMsg:String(iv('message')||'').trim(),opens:'',closes:''};
@@ -5609,6 +5610,7 @@ const OPS8=[
  ['renommage','Changement de dénomination','Ancienne / nouvelle dénomination, motifs, pièces'],
  ['fermeture','Fermeture','Motif, reversement des élèves, patrimoine, archives'],
  ['rehab','Réhabilitation','État des ouvrages, nature et coût des travaux'],
+ ['rehabsite','Suivi des sites de réhabilitation (mission MENA)','Visite de chantier : avancement, difficultés, photos, validation'],
  ['construction','Construction (du bornage à la réception)','Suivi par phase : bornage, fondations, élévation, toiture, finitions, réception']];
 const NIV8=[['pre','Préscolaire'],['prim','Primaire'],['col','Collège (1er cycle)'],['lyc','Lycée (2nd cycle)'],['sec','Secondaire 1er et 2nd cycle']];
 const OKC8=['Conforme','Non conforme','Sans objet'],ETAT8=['Achevé','Inachevé','Inexistant'],TAUX8=['Moins de 25 %','25 à 50 %','50 à 75 %','75 à 100 %'];
@@ -5643,7 +5645,51 @@ function visitFields8(op,niv,st){
   if(st==='Privé'&&['creation','ouverture','homologation','extension','erection'].includes(op))F.push(sec('Promoteur et dossier (CNCSEP)'),T('Nom du promoteur'),cf('Dossier administratif complet'),cf('Casier judiciaire du promoteur'),cf('Responsable pédagogique qualifié'),cf('Règlement intérieur'),cf('Assurance des locaux et des élèves'));
   F.push(sec('Conclusion de la visite'),R('Avis de l\'équipe de visite',['Favorable','Favorable sous réserves','Défavorable']),A('Observations'),A('Recommandations'),T('Chef de l\'équipe de visite (nom)'),mkF('Signature du chef de l\'équipe de visite','sign'),T('Visa du promoteur / responsable (nom)'),mkF('Signature du promoteur / responsable','sign'),sec('Témoins'),T('Nom du témoin 1'),mkF('Signature du témoin 1','sign'),T('Nom du témoin 2'),mkF('Signature du témoin 2','sign'),mkF('Pièces jointes (PDF, photos du site)','file'));
   return F}
+/* fiche de visite des sites de réhabilitation des établissements scolaires */
+function rehabSiteFields8(){
+  const F=[],add=(l,t,o,ex)=>{const q=Object.assign(mkF(l,t,o),ex||{});F.push(q);return q},S_=l=>add(l,'section');
+  const ON=['Oui','Non'],si=(p,v)=>({cond:{q:p.id,v}});
+  const ph=(l,ex)=>add(l,'file',{h:'Prendre la photo sur place ou la choisir dans la galerie'},Object.assign({cam:true},ex||{}));
+  S_('I. IDENTIFICATION DE LA MISSION');
+  add('Code / référence de la mission','text',{h:'Utiliser la même référence pour tous les établissements visités au cours d\'une même mission.'});
+  add('DRENAET','drenaet',{r:1},{ck:'dren'});add('IEPP / circonscription','iepp',{h:'À renseigner si l\'établissement relève d\'une IEPP.'},{ck:'iepp'});
+  add('Région','text',{r:1},{ck:'reg'});add('Département','text',{r:1},{ck:'dep'});add('Sous-préfecture','text',{r:1},{ck:'sp'});add('Localité','text',{r:1});
+  add('Date de la visite','date',{r:1});add('Nom et prénoms des visiteurs','textarea',{r:1,h:'Indiquer les membres de l\'équipe de visite.'});add('Structure / Service','text',{r:1});
+  add('Coordonnées GPS de l\'établissement (latitude, longitude)','gps',{h:'Cliquez sur « Détecter ma position » une fois sur le site.'});
+  S_('II. IDENTIFICATION DE L\'ÉTABLISSEMENT');
+  add('Nom de l\'établissement','text',{r:1},{ck:'nom'});add('Code de l\'établissement','text');
+  const ty=add('Type d\'établissement','radio',{r:1,o:['École primaire','Collège','Lycée','Autre']});
+  add('Préciser le type d\'établissement','text',{r:1},si(ty,['Autre']));
+  add('Statut de l\'établissement','radio',{r:1,o:['Public','Privé']});
+  add('Nombre de salles de classe','number',{min:0});add('Effectif total des élèves','number',{min:0});
+  add('Nom du directeur / chef d\'établissement','text',{r:1});add('Contact téléphonique du directeur / chef d\'établissement','tel');
+  S_('III. INFORMATIONS SUR LES TRAVAUX DE RÉHABILITATION');
+  const na=add('Nature des travaux prévus','checkbox',{r:1,o:['Réhabilitation des salles de classe','Réfection de la toiture','Réhabilitation des sanitaires','Travaux de peinture','Réfection des portes et fenêtres','Installation électrique','Réhabilitation des bureaux administratifs','Autres']});
+  add('Préciser les autres travaux','text',{r:1},si(na,['Autres']));
+  add('Entreprise chargée des travaux','text');add('Date de démarrage des travaux','date');add('Date prévisionnelle de fin des travaux','date');
+  add('Coût prévisionnel des travaux (FCFA)','number',{min:0});add('Maître d\'ouvrage / structure responsable','text');
+  S_('IV. ÉVALUATION DE L\'ÉTAT D\'AVANCEMENT DES TRAVAUX');
+  const de=add('Les travaux ont-ils démarré ?','radio',{r:1,o:ON},{ok:['Oui']}),D=si(de,['Oui']);
+  add('Niveau d\'avancement des travaux (%)','number',{r:1,min:0,max:100,h:'Taux constaté sur le terrain, de 0 à 100.'},si(de,['Oui']));
+  add('Le calendrier des travaux est-il respecté ?','radio',{r:1,o:ON},Object.assign(si(de,['Oui']),{ok:['Oui']}));
+  add('Qualité apparente des travaux','radio',{r:1,o:['Bonne','Moyenne','Mauvaise']},Object.assign(si(de,['Oui']),{ok:['Bonne']}));
+  add('L\'entreprise est-elle présente sur le site ?','radio',{r:1,o:ON},{ok:['Oui']});
+  add('Le responsable du suivi est-il présent ?','radio',{r:1,o:ON},{ok:['Oui']});
+  add('Les matériaux sont-ils disponibles ?','radio',{r:1,o:ON},{ok:['Oui']});
+  add('Le site est-il sécurisé ?','radio',{r:1,o:ON},{ok:['Oui']});
+  S_('V. DIFFICULTÉS ET CONTRAINTES CONSTATÉES');
+  ['Difficultés techniques','Difficultés financières','Difficultés liées aux délais','Autres observations / contraintes'].forEach(l=>add(l,'textarea'));
+  S_('VI. APPRÉCIATION GÉNÉRALE DE LA VISITE');
+  add('État général du chantier','radio',{r:1,o:['Satisfaisant','Moyennement satisfaisant','Non satisfaisant']},{ok:['Satisfaisant']});
+  add('Principales observations','textarea');add('Recommandations et mesures correctives','textarea');
+  S_('VII. DOCUMENTATION PHOTOGRAPHIQUE');
+  ['Photo 1 : Vue générale du site','Photo 2 : État d\'avancement des travaux','Photo 3 : Travaux réalisés','Photo 4 : Difficultés ou anomalies constatées'].forEach((l,i)=>{ph(l);add('Photo '+(i+1)+' : légende / description','text')});
+  S_('VIII. VALIDATION DE LA VISITE');
+  ['Chef d\'établissement','Responsable de l\'entreprise','Chef de mission / Visiteur'].forEach(w=>{add(w+' : nom et prénoms','text');add(w+' : signature','sign')});
+  return F}
+const rehabSiteForm8=()=>({id:null,title:'FICHE DE VISITE DES SITES DE RÉHABILITATION DES ÉTABLISSEMENTS SCOLAIRES',description:'Fiche de collecte des données pour les missions de terrain du MENA. Une fiche est à soumettre pour chaque établissement visité ; conservez la même référence de mission pour tous les établissements d\'une même mission.',confirmMsg:'Merci. Les informations de visite ont été enregistrées.',opens:'',closes:'',active:true,dedupe:false,fields:rehabSiteFields8(),visit:{op:'rehabsite',niv:'',st:''}});
 function visitForm8(op,niv,st){
+  if(op==='rehabsite')return rehabSiteForm8();
   const O=OPS8.find(x=>x[0]===op),N=NIV8.find(x=>x[0]===niv);
   return{id:null,title:'Visite de conformité — '+O[1]+' — '+N[1]+' ('+st+')',description:'Fiche numérique de visite technique. Renseignez chaque contrôle ; les réponses « conforme » alimentent le taux de conformité du rapport.',confirmMsg:'Merci : la fiche de visite a été transmise à la DEPS.',opens:'',closes:'',active:true,fields:visitFields8(op,niv,st),visit:{op,niv,st}}}
 function carteFields8(){
@@ -5663,7 +5709,7 @@ async function viewVisit8(){
    <div class="v6note">${ic('help')}<span>Créez une fiche numérique préremplie selon l'opération et le niveau (elle reste entièrement modifiable dans l'éditeur), partagez le lien aux équipes de visite (brouillon et reprise possibles, pièces jointes PDF/photos), puis validez, suivez et imprimez les rapports.</span></div>
    <h4 class="h4s">${ic('plus')} Nouvelle fiche de visite</h4>
    <div class="v8grid"><label>Opération<select id="vOp">${OPS8.map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join('')}</select></label><label>Niveau<select id="vNv">${NIV8.map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join('')}</select></label><label>Statut<select id="vSt"><option>Public</option><option>Privé</option></select></label></div>
-   <div class="macts" style="padding:8px 0 14px"><button class="btn btn-g sm" data-v8="vnew">${ic('plus')} Créer la fiche</button><button class="btn btn-w sm" data-v8="vpdf">${ic('up')} Importer une fiche PDF / Word</button><button class="btn btn-w sm" data-v8="cnew">${ic('building')} Fiche école — carte scolaire</button></div>
+   <div class="macts" style="padding:8px 0 14px"><button class="btn btn-g sm" data-v8="vnew">${ic('plus')} Créer la fiche</button><button class="btn btn-o sm" data-v8="rsnew">${ic('building')} Fiche de visite — sites de réhabilitation</button><button class="btn btn-w sm" data-v8="vpdf">${ic('up')} Importer une fiche PDF / Word</button><button class="btn btn-w sm" data-v8="cnew">${ic('building')} Fiche école — carte scolaire</button></div>
    <div class="v6tb7"><button class="btn btn-w sm" data-v8="carte">${ic('bars')} Carte scolaire consolidée</button><button class="btn btn-w sm" data-v8="geo">${ic('pin')} DRENAET / IEPP</button><button class="btn btn-w sm" data-v8="hdr">${ic('edit')} En-tête des rapports</button><button class="btn btn-w sm" data-v8="mark">${ic('flag')} Marquer un formulaire comme fiche de visite</button><button class="btn btn-w sm" data-v8="synth">${ic('print')} Rapport de synthèse</button></div>
    <h4 class="h4s" style="margin-top:12px">Fiches de visite (${vf.length}) · fiches école (${cf.length})</h4>
    <div class="v8fl">${[...vf,...cf].map(f=>`<button class="btn btn-w sm" data-fm="edit" data-id="${esc(f.id)}">${ic('edit')} ${esc(f.title)}</button>`).join('')||'<span class="mnote">Aucune fiche créée pour le moment.</span>'}</div>
@@ -5757,6 +5803,7 @@ document.addEventListener('click',async e=>{
    if(a==='hdr')return viewHdr8();if(a==='hdrok')return hdrOk8(false);if(a==='hdrrst')return hdrOk8(true);
    if(a==='vnew')return newForm8(visitForm8($$b('#vOp').value,$$b('#vNv').value,$$b('#vSt').value));
    if(a==='cnew')return newForm8(carteForm8(),'Fiche école prérenseignée ouverte : enregistrez-la puis partagez le lien aux IEPP');
+   if(a==='rsnew')return newForm8(rehabSiteForm8(),'Fiche de réhabilitation ouverte : modifiez-la si besoin, enregistrez, puis partagez le lien');
    if(a==='vpdf'){ov.classList.remove('open');document.body.classList.remove('mdl-lock');return openDoc6()}
    if(a==='mark')return markDlg8();
    if(a==='markok'){const f=forms.find(x=>x.id===$$b('#mkF').value);if(!f)return;await S.formSave({...f,visit:{op:$$b('#mkO').value,niv:'',st:''},updated:new Date().toISOString()});toast('Formulaire marqué comme fiche de visite');return viewVisit8()}
