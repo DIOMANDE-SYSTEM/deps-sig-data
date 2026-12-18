@@ -4430,7 +4430,7 @@ async function viewRem(t){
   if(!isSA())return;RV.tab=t||RV.tab||'forms';
   try{[forms,subs]=await Promise.all([S.formsList(),S.subList()])}catch(e){toast(e.message)}
   updRemBadge();
-  const body={forms:rForms,recv:rRecv,cons:rCons}[RV.tab]();
+  const body={forms:rForms,recv:rRecv,cons:rCons,res:rRes8}[RV.tab]();
   show(head('inbox','Consolidation des remontées','Formulaires partagés par lien et données reçues')+
    `<div class="mtabs">${RTABS.map(x=>`<button class="mtab${x[0]===RV.tab?' on':''}" data-fm="tab" data-id="${x[0]}">${ic(x[1])}${x[2]}${x[0]==='recv'&&subCount()?`<b class="tbadge">${subCount()}</b>`:''}</button>`).join('')}</div>
     <div class="mbody"><div class="modeb ${cloud?'cl':'lo'}">${ic(cloud?'wifi':'laptop')}<span>${cloud?'Base de données en ligne active : les données envoyées par lien arrivent ici en direct.':'Mode local : les liens ne fonctionnent que sur cet ordinateur. Reliez Firebase pour recevoir les données de plusieurs personnes.'}</span>${cloud?'':`<button data-go="fb">Relier à Firebase</button>`}</div>${body}</div>`,true);
@@ -6183,6 +6183,282 @@ setInterval(()=>{if(isSA()&&!document.hidden)refreshRem()},180000);
 const _upd=updateUI;updateUI=function(){_upd();if(isSA())refreshRem()};
 window.StatMenForms={formsList:()=>S.formsList(),formSave:f=>S.formSave(f),subList:()=>S.subList(),formLink};
 if(PUBID)openPublic(PUBID);
+
+/* ====== v19 : résultats consolidés, synthèse, rapport automatisé, corrigé par l'IA interne (règles hors ligne) ====== */
+RTABS.push(['res','star','Résultats et rapport']);
+{const st=document.createElement('style');st.textContent=`
+.rz-sub{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.rz-sub .btn.on{background:#0C2036;color:#fff;border-color:#0C2036}
+.rz-syn p{margin:0 0 10px;line-height:1.55;font-size:14px}.rz-syn p b{color:#FF6A00}
+.rz-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.rz-sec{margin:14px 0 0}.rz-sec label{display:block;font-weight:700;font-size:13px;margin-bottom:5px}.rz-sec textarea{width:100%;box-sizing:border-box;min-height:96px;padding:10px 12px;border:1.5px solid #D5DAE2;border-radius:12px;font:14px/1.5 inherit;resize:vertical}
+.rz-tb{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.rz-out{margin-top:12px}.rz-li{display:flex;gap:8px;padding:8px 10px;border-radius:10px;margin:6px 0;font-size:13px;background:#F5F7FA}
+.rz-li.warn{background:#FFF4E5}.rz-li.err{background:#FDECEA}.rz-li.ok{background:#E3F8EC}.rz-li small{color:#6B7788}
+.rz-note{font-size:12px;color:#6B7788;margin:6px 0}`;document.head.appendChild(st)}
+const rzP=(v,d)=>(isFinite(v)?(v*100).toFixed(d==null?1:d).replace('.',','):'0')+' %';
+const rzN=v=>Number(v||0).toLocaleString('fr-FR');
+const rzAns=v=>Array.isArray(v)?v.length>0:(v!==''&&v!=null);
+const rzYN=q=>{const o=(q.options||[]).map(plain);return o.length>=2&&o.length<=3&&o.includes('oui')&&o.includes('non')&&o.every(x=>['oui','non','sans objet','ne sait pas','nsp'].includes(x))};
+const rzJoin=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
+const rzFr=d=>d?d.split('-').reverse().join('/'):'';
+const rzCut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+const RZ={f:null,list:[],A:null};
+const RP8={};
+const RSEC=[['intro','Introduction',3],['res','Résultats de la consolidation',9],['dif','Difficultés rencontrées et solutions — une ligne par difficulté : Nature | Difficulté | Solution',5],['lec','Leçons apprises',4],['rec','Recommandations',5],['con','Conclusion',3]];
+const RSTOP=new Set('dans pour avec sans cette ainsi alors leur leurs sont être etre avoir faire fait mais donc comme aussi plus très tres entre chez vers sous lors cela celui celle ceux elles nous vous ils elle même meme tout tous toute toutes une des les aux par sur que qui quoi dont est ont pas site travaux'.split(' '));
+function rzThemes(arr,n){const c={};arr.forEach(t=>{const seen=new Set();String(t).toLowerCase().split(/[^a-zà-ÿ]+/).forEach(w=>{if(w.length<5||RSTOP.has(w)||seen.has(w))return;seen.add(w);c[w]=(c[w]||0)+1})});return Object.entries(c).filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,n||8)}
+
+/* ---------- 1. calcul des statistiques ---------- */
+function rzAn(f,list,keys){
+  const F=f.fields||[],Q=F.filter(q=>!['section','file','sign','gps'].includes(q.type));
+  const A={f,n:list.length,rec:0,val:0,cor:0,yn:[],sat:[],ch:[],num:[],txt:[],dren:{},iepp:{},days:{},fill:null,conf:null,quiz:null,known:[]};
+  list.forEach(s=>{A[{recu:'rec',valide:'val',corriger:'cor'}[s.status]||'rec']++;const d=String(s.at).slice(0,10);A.days[d]=(A.days[d]||0)+1});
+  const hid=list.map(s=>condHidden8(F,s.data||{}));let fl=0,tt=0;
+  list.forEach((s,i)=>Q.forEach(q=>{if(hid[i].has(q.id))return;tt++;if(rzAns((s.data||{})[q.id]))fl++}));
+  A.fill=tt?fl/tt:null;
+  Q.forEach(q=>{
+    const vals=[];list.forEach((s,i)=>{if(hid[i].has(q.id))return;const v=(s.data||{})[q.id];if(rzAns(v))vals.push(v)});
+    const lab=lblClean(q.label).replace(/\s*\?\s*$/,'').trim();
+    if(q.type==='drenaet'||q.ck==='dren'){vals.forEach(v=>{const k=String(v).trim();if(k)A.dren[k]=(A.dren[k]||0)+1});return}
+    if(q.type==='iepp'||q.ck==='iepp'){vals.forEach(v=>{const k=String(v).trim();if(k)A.iepp[k]=(A.iepp[k]||0)+1});return}
+    if(isOptQ(q)){
+      const c={};(q.options||[]).forEach(o=>c[o]=0);vals.forEach(v=>(Array.isArray(v)?v:[v]).forEach(x=>c[x]=(c[x]||0)+1));
+      if(rzYN(q)&&q.type!=='checkbox'){const o=c[(q.options||[]).find(x=>plain(x)==='oui')]||0,no=c[(q.options||[]).find(x=>plain(x)==='non')]||0;if(o+no)A.yn.push({q,l:lab,oui:o,non:no,p:o/(o+no)});return}
+      if(q.type!=='checkbox'&&(q.options||[]).length===SCALE.length&&SCALE.every((x,i)=>q.options[i]===x)){const t=SCALE.reduce((a,x)=>a+(c[x]||0),0);if(t)A.sat.push({q,l:lab,p:((c[SCALE[0]]||0)+(c[SCALE[1]]||0))/t,n:t});return}
+      if(vals.length)A.ch.push({q,l:lab,c,n:vals.length,multi:q.type==='checkbox'});return}
+    if(q.type==='number'){const v=vals.map(Number).filter(isFinite);if(v.length){const sum=v.reduce((a,b)=>a+b,0);A.num.push({q,l:lab,n:v.length,sum,avg:sum/v.length,min:Math.min(...v),max:Math.max(...v),pct:/%/.test(q.label)||+q.max===100})}return}
+    if(q.type==='textarea'||/difficult|observation|recommand|contrainte/i.test(q.label))if(vals.length)A.txt.push({q,l:lab,v:vals.map(String)})});
+  if(F.some(q=>q.ok&&q.ok.length)){const pcs=[];let ok=0,n=0;list.forEach(s=>{const c=conf8(f,s);if(c.n){pcs.push(c.pct);ok+=c.ok;n+=c.n}});if(pcs.length)A.conf={avg:pcs.reduce((a,b)=>a+b,0)/pcs.length/100,n:pcs.length,ok,tot:n,pcs}}
+  if(f.quiz&&keys){let t=0,m=0,su=0,nn=0;const dist=[0,0,0,0],pq={};list.forEach(s=>{const r=scoreSub(f,keys,s);if(!r.m)return;nn++;t+=r.t;m+=r.m;const x=r.t/r.m;if(x>=.5)su++;dist[Math.min(3,Math.floor(x*4))]++;r.det.forEach(d=>{const o=pq[d.q.id]||(pq[d.q.id]={l:lblClean(d.q.label),ok:0,n:0});o.n++;if(d.ok)o.ok++})});
+    if(nn)A.quiz={n:nn,avg:t/m,succ:su/nn,dist,pq:Object.values(pq)}}
+  A.counts=new Set([...A.num.map(x=>x.n),...Object.values(A.dren),...Object.values(A.iepp),...A.yn.flatMap(x=>[x.oui,x.non,x.oui+x.non])]);
+  A.themes=rzThemes(A.txt.flatMap(x=>x.v),8);
+  const K=A.known;A.yn.forEach(x=>K.push(x.p*100));A.sat.forEach(x=>K.push(x.p*100));if(A.fill!=null)K.push(A.fill*100);if(A.conf)K.push(A.conf.avg*100);
+  if(A.quiz){K.push(A.quiz.avg*100,A.quiz.succ*100)}if(A.n){K.push(A.val/A.n*100,A.cor/A.n*100,A.rec/A.n*100)}
+  A.ch.forEach(x=>Object.values(x.c).forEach(v=>K.push(v/Math.max(1,x.n)*100)));A.num.forEach(x=>{K.push(x.avg,x.min,x.max)});
+  return A}
+const rzAvis=A=>A.conf?avis8(A.conf.avg*100):A.yn.length?(()=>{const m=A.yn.reduce((a,x)=>a+x.p,0)/A.yn.length;return m>=.85?'Satisfaisant':m>=.6?'Moyennement satisfaisant':'Non satisfaisant'})():null;
+
+/* ---------- 2. synthèse automatique ---------- */
+function rzSyn(A){
+  const f=A.f,P=[],n=A.n,s=n>1?'s':'';
+  if(!n)return['Aucune fiche n\'a encore été reçue pour ce formulaire : les statistiques apparaîtront dès la première remontée.'];
+  P.push(`Au total, **${rzN(n)} fiche${s}** ${n>1?'ont':'a'} été reçue${s} pour « ${f.title} » : ${A.val} validée${A.val>1?'s':''}, ${A.cor} à corriger et ${A.rec} en attente de traitement.`);
+  const dr=Object.entries(A.dren).sort((a,b)=>b[1]-a[1]);
+  if(dr.length)P.push(`Les remontées proviennent de **${dr.length} DRENAET**${A.iepp&&Object.keys(A.iepp).length?` et de ${Object.keys(A.iepp).length} IEPP`:''} ; les plus actives sont ${rzJoin(dr.slice(0,3).map(x=>x[0].replace(/^DRENAET\s+/i,'')+' ('+x[1]+')'))}.`);
+  if(A.fill!=null)P.push(`Le taux de renseignement moyen des fiches est de **${rzP(A.fill)}**${A.fill<.8?', ce qui appelle une relance des structures pour compléter les champs vides':''}.`);
+  if(A.conf)P.push(`Le taux de conformité moyen est de **${rzP(A.conf.avg)}** (${A.conf.ok} contrôle${A.conf.ok>1?'s':''} conforme${A.conf.ok>1?'s':''} sur ${A.conf.tot}), soit un avis indicatif « ${avis8(A.conf.avg*100)} ».`);
+  if(A.yn.length){const so=A.yn.slice().sort((a,b)=>b.p-a.p),top=so.filter(x=>x.p>=.8).slice(0,3),low=so.filter(x=>x.p<.7).reverse().slice(0,3);
+    if(top.length)P.push(`Parmi les points de contrôle, les mieux assurés sont : ${rzJoin(top.map(x=>'« '+x.l+' » ('+rzP(x.p,0)+' de oui)'))}.`);
+    if(low.length)P.push(`Les points les plus fragiles sont : ${rzJoin(low.map(x=>'« '+x.l+' » ('+rzP(x.p,0)+' de oui)'))}.`)}
+  const pn=A.num.filter(x=>x.pct);pn.slice(0,3).forEach(x=>P.push(`Pour « ${x.l} », la moyenne constatée est de **${x.avg.toFixed(1).replace('.',',')} %** (minimum ${rzN(x.min)}, maximum ${rzN(x.max)}, sur ${x.n} fiche${x.n>1?'s':''}).`));
+  const qn=A.num.filter(x=>!x.pct).slice(0,3);if(qn.length)P.push(`Indicateurs chiffrés : ${rzJoin(qn.map(x=>'« '+x.l+' » : total '+rzN(Math.round(x.sum*100)/100)+', moyenne '+(Math.round(x.avg*100)/100).toLocaleString('fr-FR')))}.`);
+  const cc=A.ch.filter(x=>!x.multi).sort((a,b)=>b.n-a.n).slice(0,3);cc.forEach(x=>{const t=Object.entries(x.c).sort((a,b)=>b[1]-a[1])[0];if(t&&t[1])P.push(`« ${x.l} » : la réponse la plus fréquente est « ${t[0]} » (${rzP(t[1]/x.n,0)} des fiches).`)});
+  if(A.sat.length)P.push(`La satisfaction moyenne atteint **${rzP(A.sat.reduce((a,x)=>a+x.p,0)/A.sat.length)}** sur ${A.sat.length} critère${A.sat.length>1?'s':''}.`);
+  if(A.quiz)P.push(`Sur ${A.quiz.n} questionnaire${A.quiz.n>1?'s':''} noté${A.quiz.n>1?'s':''}, le score moyen est de **${rzP(A.quiz.avg)}** et ${rzP(A.quiz.succ,0)} des participants obtiennent au moins la moyenne.`);
+  if(A.themes.length)P.push(`Les difficultés et observations les plus récurrentes portent sur : ${rzJoin(A.themes.slice(0,5).map(x=>x[0]+' ('+x[1]+')'))}.`);
+  return P}
+const rzPlain=t=>String(t).replace(/\*\*/g,'');
+const rzHtml=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* ---------- 3. rédaction automatique du rapport ---------- */
+const RSOL=[[/financ|budget|paiement|fonds|decaiss/i,'Mobiliser les ressources et accélérer les décaissements'],[/d[ée]lai|retard|calendrier/i,'Réviser le calendrier et renforcer le suivi hebdomadaire'],[/mat[ée]riau|approvision|ciment|fourniture/i,"Sécuriser l'approvisionnement en matériaux"],[/internet|connect|r[ée]seau/i,'Prévoir des solutions de connexion alternatives'],[/technique|qualit[ée]|malfa|fissure|toiture/i,"Renforcer le contrôle technique et l'appui du maître d'œuvre"],[/s[ée]curit|vol\b|inond|pluie/i,'Sécuriser le site et adapter le planning aux intempéries']];
+function rzDraft(A,f,list){
+  const per=list.map(s=>String(s.at).slice(0,10)).sort(),n=A.n;
+  const periode=!per.length?'':per[0]===per[per.length-1]?'Le '+rzFr(per[0]):'Du '+rzFr(per[0])+' au '+rzFr(per[per.length-1]);
+  const dr=Object.entries(A.dren).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);
+  const R={titre:'RAPPORT DE CONSOLIDATION — '+f.title,periode,lieu:dr.join(' ; '),fait:'Abidjan, le '+new Date().toLocaleDateString('fr-FR')};
+  R.intro=`Le présent rapport restitue les résultats de la consolidation des données remontées par lien au moyen du formulaire « ${f.title} ». Il repose sur ${n} fiche${n>1?'s':''} ${RV.cv==='valide'?'validée'+(n>1?'s':''):'reçue'+(n>1?'s':'')}${periode?' ('+periode.charAt(0).toLowerCase()+periode.slice(1)+')':''}. Les statistiques ont été calculées automatiquement par SIG-DATA, puis relues et corrigées par la DEPS.`;
+  R.res=rzSyn(A).map(rzPlain).join('\n\n');
+  const dif=[];A.txt.filter(x=>/difficult|contrainte|probl/i.test(x.l)).forEach(x=>{
+    const th=rzThemes(x.v,4),all=x.v.join(' ');const d=th.length?'Difficultés récurrentes : '+th.map(t=>t[0]).join(', '):rzCut(x.v[0].replace(/\s+/g,' '),160);
+    const sol=(RSOL.find(r=>r[0].test(x.l+' '+all))||[0,'Examiner la situation avec la structure concernée'])[1];
+    dif.push(`${x.l.replace(/^Difficult[ée]s?\s*/i,'').replace(/^./,c=>c.toUpperCase())||x.l} | ${d} | ${sol}`)});
+  R.dif=dif.slice(0,6).join('\n');
+  const L=[],hi=A.yn.filter(x=>x.p>=.85),lo=A.yn.filter(x=>x.p<.7);
+  hi.slice(0,3).forEach(x=>L.push(`- Point fort : « ${x.l} » est assuré dans ${rzP(x.p,0)} des cas.`));
+  lo.slice(0,3).forEach(x=>L.push(`- Point de vigilance : « ${x.l} » n'est assuré que dans ${rzP(x.p,0)} des cas.`));
+  if(A.fill!=null&&A.fill<.8)L.push(`- La qualité de la collecte peut être améliorée : seuls ${rzP(A.fill,0)} des champs sont renseignés.`);
+  if(A.cor)L.push(`- ${A.cor} fiche${A.cor>1?'s ont':' a'} dû être retournée${A.cor>1?'s':''} pour correction : la formation des agents de saisie reste utile.`);
+  R.lec=L.length?L.join('\n'):'- Les données consolidées ne font apparaître ni écart majeur ni point de vigilance particulier.';
+  const C=[];lo.slice(0,4).forEach(x=>C.push(`- Corriger sans délai le point « ${x.l} » (taux actuel : ${rzP(x.p,0)}).`));
+  if(A.conf&&A.conf.avg<.6)C.push('- Programmer des contre-visites dans les structures dont le taux de conformité est inférieur à 60 %.');
+  if(A.themes.length)C.push(`- Traiter en priorité les difficultés récurrentes : ${rzJoin(A.themes.slice(0,3).map(x=>x[0]))}.`);
+  if(A.fill!=null&&A.fill<.8)C.push(`- Sensibiliser les équipes au renseignement complet des fiches (taux actuel : ${rzP(A.fill,0)}).`);
+  if(A.cor)C.push(`- Traiter les ${A.cor} fiche${A.cor>1?'s':''} à corriger et relancer les structures concernées.`);
+  if(A.rec)C.push(`- Valider les ${A.rec} fiche${A.rec>1?'s':''} en attente avant la diffusion du rapport.`);
+  C.push('- Actualiser les statistiques après chaque nouvelle remontée et poursuivre le suivi régulier.');
+  R.rec=C.join('\n');
+  const av=rzAvis(A);R.con=`Au terme de la consolidation de ${n} fiche${n>1?'s':''}, ${av?'l\'appréciation générale est « '+av+' ». ':'les données sont disponibles et exploitables. '}${lo.length?'Les points de vigilance identifiés appellent des mesures correctives rapides. ':''}La DEPS poursuivra le suivi et mettra à jour ce rapport à mesure des nouvelles remontées.`;
+  return R}
+
+/* ---------- 4. correction par l'IA interne (règles hors ligne) ---------- */
+function rzProofLine(s,nodot){
+  let t=fixText(s,false);
+  t=t.replace(/(^|[\s(«])([ldjmtsnc]) (?=[aeiouyhéèêàâîïôû])/gi,(m,a,b)=>a+b+"'");
+  t=t.replace(/\b(de|la|le|les|des|du|et|à|au|en|un|une|que)\s+\1\b/gi,'$1').replace(/\.{2,}(?!\.)/g,m=>m.length===3?'…':'.').replace(/\betc\.\.+/gi,'etc.');
+  t=t.replace(/(\d)\.(\d+)\s?%/g,'$1,$2 %').replace(/(\d)\s?%/g,'$1 %').replace(/(\d)\s+(h)\b/g,'$1 $2');
+  t=t.replace(/([.!?…]\s+)([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/^(\s*[-•]\s+)([a-zà-ÿ])/,(m,a,b)=>a+b.toUpperCase());
+  t=t.replace(/\b(Mr|Mme|Mlle)\.?\s/g,(m,a)=>a+' ').replace(/\bdeps\b/g,'DEPS').replace(/\bmenaet\b/gi,'MENAET').replace(/\bdrenaet\b/g,'DRENAET').replace(/\biepp\b/g,'IEPP').replace(/\bfcfa\b/gi,'FCFA');
+  if(!nodot&&t.length>45&&!/[.!?…:;|]$/.test(t)&&!/^\s*-/.test(t.slice(0,2))&&!/\|/.test(t))t+='.';
+  return t}
+function rzProof(key,txt){
+  const out=[];String(txt||'').replace(/\r/g,'').split('\n').forEach(l=>{
+    if(!l.trim()){out.push('');return}
+    if(key==='dif'&&l.includes('|'))out.push(l.split('|').map(c=>rzProofLine(c.trim(),true)).join(' | '));
+    else out.push(rzProofLine(l.trim()))});
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+
+/* ---------- 5. contrôle de cohérence ---------- */
+function rzCheck(R,A){
+  const r=[];const near=v=>A.known.some(k=>Math.abs(k-v)<=.6);
+  RSEC.forEach(([k,l])=>{const t=(R[k]||'').trim();if(!t)r.push(['warn',`La section « ${l.split(' — ')[0]} » est vide.`]);else if(t.length<40)r.push(['info',`La section « ${l.split(' — ')[0]} » est très courte.`])});
+  const all=RSEC.map(x=>R[x[0]]||'').join('\n');
+  const seen=new Set();(all.match(/\d+(?:,\d+)?\s?%/g)||[]).forEach(m=>{const v=parseFloat(m.replace(',','.'));if(seen.has(v))return;seen.add(v);
+    if(v>100)r.push(['err',`Pourcentage impossible : ${m}.`]);else if(A.n&&!near(v))r.push(['warn',`Le chiffre ${m} ne correspond à aucune statistique calculée : vérifiez-le ou relancez « Rédiger automatiquement ».`])});
+  (all.match(/(\d[\d\s]*)\s+fiches?\b/gi)||[]).slice(0,5).forEach(m=>{const v=parseInt(m.replace(/\s/g,''),10);if(isFinite(v)&&A.n&&!A.counts.has(v)&&v!==A.n&&v!==A.val&&v!==A.cor&&v!==A.rec)r.push(['warn',`« ${m} » : le nombre diffère des réceptions (${A.n} au total, ${A.val} validées, ${A.cor} à corriger, ${A.rec} en attente).`])});
+  all.split(/(?<=[.!?])\s+/).forEach(p=>{if(p.split(/\s+/).length>45)r.push(['info',`Phrase très longue (${p.split(/\s+/).length} mots) : « ${rzCut(p,70)} »`])});
+  const dif=(R.dif||'').split('\n').filter(x=>x.trim());dif.forEach(l=>{if(l.split('|').length<3)r.push(['warn',`Difficulté sans solution renseignée : « ${rzCut(l,60)} ».`])});
+  if(A.rec&&!/valid/i.test((R.rec||'')+(R.con||'')))r.push(['info',`${A.rec} fiche(s) sont encore en attente de validation : pensez à les traiter avant diffusion.`]);
+  if(!r.length)r.push(['ok','Aucune incohérence détectée : les chiffres cités correspondent aux statistiques calculées.']);
+  return r}
+
+/* ---------- 6. graphiques (mêmes composants que PNAPAS) ---------- */
+function rzCharts(A){
+  const G=window.SG,C=G.C,PAL=G.PAL;let h='';
+  if(!A.n)return G.card('Résultats','<p class="pn-t">Aucune fiche à analyser pour le moment.</p>');
+  const k=[{v:A.val/A.n,label:'Fiches validées',sub:A.val+' / '+A.n,color:C.g,d:0}];
+  if(A.fill!=null)k.push({v:A.fill,label:'Taux de renseignement',sub:'champs remplis',color:C.c,d:1});
+  if(A.conf)k.push({v:A.conf.avg,label:'Conformité moyenne',sub:A.conf.n+' fiches',color:C.o,d:1});
+  A.yn.slice(0,6).forEach((x,i)=>k.push({v:x.p,label:rzCut(x.l,34),sub:x.oui+' oui / '+x.non+' non',color:PAL[(i+3)%6],d:0}));
+  A.num.filter(x=>x.pct&&x.avg<=100).slice(0,2).forEach(x=>k.push({v:x.avg/100,label:rzCut(x.l,34),sub:'moyenne',color:C.v,d:1}));
+  if(A.quiz){k.push({v:A.quiz.succ,label:'Réussite (≥ moyenne)',sub:A.quiz.n+' notés',color:C.g,d:1},{v:A.quiz.avg,label:'Score moyen',sub:'sur le barème',color:C.p,d:1})}
+  if(A.sat.length)k.push({v:A.sat.reduce((a,x)=>a+x.p,0)/A.sat.length,label:'Satisfaction moyenne',sub:A.sat.length+' critères',color:C.a,d:1});
+  h+=G.card('Indicateurs clés',G.rings(k,{size:128}));
+  const st=[{l:'Validées',v:A.val,c:C.g},{l:'À corriger',v:A.cor,c:C.p},{l:'En attente',v:A.rec,c:C.o}];
+  const cs=[G.card('Statut des réceptions',G.donut(st,{center:{t:rzN(A.n),s:'fiches'},size:190,title:'Réceptions'}))];
+  A.ch.filter(x=>Object.values(x.c).some(v=>v)).slice(0,5).forEach(x=>cs.push(G.card(rzCut(x.l,60),G.donut(Object.entries(x.c).filter(e=>e[1]>0).map((e,i)=>({l:e[0],v:e[1],c:PAL[i%6]})),{center:{t:rzN(x.n),s:'réponses'},size:170,title:x.l}))));
+  h+=G.grid(...cs);
+  const dr=Object.entries(A.dren).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  if(dr.length)h+=G.card('Fiches par DRENAET',G.hbars(dr.map((d,i)=>({l:d[0].replace(/^DRENAET\s+/i,''),v:d[1],c:PAL[i%6],t:String(d[1])})),{fmt:v=>rzN(v),title:'Fiches par DRENAET'}),{sub:Object.keys(A.dren).length+' DRENAET'});
+  const ip=Object.entries(A.iepp).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  if(ip.length)h+=G.card('Fiches par IEPP',G.hbars(ip.map((d,i)=>({l:d[0].replace(/^IEPP\s+/i,''),v:d[1],c:PAL[(i+1)%6],t:String(d[1])})),{title:'Fiches par IEPP'}));
+  if(A.yn.length)h+=G.card('Points de contrôle (part de « Oui »)',G.hbars(A.yn.slice().sort((a,b)=>a.p-b.p).map(x=>({l:rzCut(x.l,52),v:x.p,c:x.p>=.85?C.g:x.p>=.6?C.a:C.p,t:rzP(x.p,0)+' ('+x.oui+'/'+(x.oui+x.non)+')'})),{max:1,title:'Points de contrôle'}));
+  if(A.sat.length)h+=G.card('Satisfaction par critère',G.hbars(A.sat.map(x=>({l:rzCut(x.l,52),v:x.p,c:x.p>=.9?C.g:x.p>=.75?C.a:C.p})),{max:1,title:'Satisfaction'}));
+  if(A.num.length)h+=G.card('Indicateurs chiffrés',`<div class="tw"><table class="ut dt" style="min-width:0"><thead><tr><th>Indicateur</th><th>Fiches</th><th>Total</th><th>Moyenne</th><th>Min</th><th>Max</th></tr></thead><tbody>${A.num.map(x=>`<tr><td>${esc(x.l)}</td><td>${x.n}</td><td>${rzN(Math.round(x.sum*100)/100)}</td><td>${(Math.round(x.avg*100)/100).toLocaleString('fr-FR')}${x.pct?' %':''}</td><td>${rzN(x.min)}</td><td>${rzN(x.max)}</td></tr>`).join('')}</tbody></table></div>`);
+  if(A.quiz){h+=G.grid(G.card('Répartition des scores',G.cols(['0–25 %','25–50 %','50–75 %','75–100 %'],[{n:'Participants',c:C.g,v:A.quiz.dist}],{max:Math.max(1,...A.quiz.dist),fmt:v=>String(Math.round(v)),title:'Scores'})),G.card('Réussite par question',G.hbars(A.quiz.pq.map(x=>({l:rzCut(x.l,48),v:x.n?x.ok/x.n:0,c:x.ok/x.n>=.7?C.g:x.ok/x.n>=.4?C.a:C.p})),{max:1,title:'Réussite par question'})))}
+  const ds=Object.keys(A.days).sort().slice(-14);
+  if(ds.length>1)h+=G.card('Évolution des réceptions',G.line(ds.map(d=>d.slice(8)+'/'+d.slice(5,7)),[{n:'Fiches reçues',c:C.o,v:ds.map(d=>A.days[d])}],{max:Math.max(4,...ds.map(d=>A.days[d])),fmt:v=>String(Math.round(v)),title:'Fiches reçues par jour'}),{sub:'14 derniers jours actifs'});
+  if(A.themes.length)h+=G.card('Thèmes récurrents des difficultés et observations',G.hbars(A.themes.map((t,i)=>({l:t[0],v:t[1],c:PAL[i%6],t:String(t[1])})),{fmt:v=>rzN(v),title:'Thèmes'}));
+  return h}
+function rzKpiRows(A){
+  const r=[['Fiches reçues',rzN(A.n)],['Fiches validées',rzN(A.val)],['Fiches à corriger',rzN(A.cor)],['Fiches en attente',rzN(A.rec)]];
+  if(A.fill!=null)r.push(['Taux de renseignement',rzP(A.fill)]);if(A.conf)r.push(['Conformité moyenne',rzP(A.conf.avg)+' — '+avis8(A.conf.avg*100)]);
+  A.yn.forEach(x=>r.push([x.l,rzP(x.p)+' de oui ('+x.oui+'/'+(x.oui+x.non)+')']));
+  A.num.forEach(x=>r.push([x.l,'moyenne '+(Math.round(x.avg*100)/100).toLocaleString('fr-FR')+(x.pct?' %':'')+' · total '+rzN(Math.round(x.sum*100)/100)]));
+  A.sat.forEach(x=>r.push(['Satisfaction : '+x.l,rzP(x.p)]));if(A.quiz)r.push(['Score moyen / réussite',rzP(A.quiz.avg)+' / '+rzP(A.quiz.succ)]);
+  return r}
+
+/* ---------- 7. écrans ---------- */
+function rRes8(){return `<div id="rz8"><p class="mnote">Calcul des résultats…</p></div>`}
+const rzKey=f=>'rapport8_'+f.id;
+async function rzLoad(f){
+  if(RP8[f.id])return;let d=null,l=L6.get('sd8_rap_'+f.id,null);
+  try{d=await S.docGet(rzKey(f))}catch(e){}
+  if(d&&l)d=(d.maj||'')>=(l.maj||'')?d:l;else d=d||l;
+  RP8[f.id]=d&&d.R?d.R:{}}
+async function rzSave(f,quiet){
+  const o={R:RP8[f.id]||{},maj:new Date().toISOString()};L6.set('sd8_rap_'+f.id,o);let ok=true;
+  try{await S.docSet(rzKey(f),o)}catch(e){ok=false}
+  if(!quiet)toast(ok?'Rapport enregistré':'Rapport enregistré sur cet appareil (synchronisation en ligne indisponible)')}
+function rzSynHTML(){
+  const A=RZ.A,P=rzSyn(A);
+  return `<div class="sec2"><h4>${ic('star')}Synthèse automatique</h4><div class="rz-syn">${P.map(p=>`<p>${rzHtml(p)}</p>`).join('')}</div>
+   <div class="macts" style="padding:4px 0 0"><button class="btn btn-w sm" data-rs="copy">${ic('copy')} Copier la synthèse</button><button class="btn btn-o sm" data-rs="tolap">${ic('edit')} Préparer le rapport</button></div></div>`+rzCharts(A)}
+function rzRepHTML(){
+  const f=RZ.f,R=RP8[f.id]||{};
+  const meta=[['titre','Titre du rapport'],['periode','Période'],['lieu','Lieux / structures'],['fait','Fait à / date']];
+  return `<div class="rz-note">${ic('help')} Rédigez à la main, ou laissez SIG-DATA proposer un texte à partir des statistiques, puis faites-le corriger par l'<b>IA interne</b> (règles hors ligne : aucune donnée ne quitte la plateforme). Tout reste modifiable.</div>
+   <div class="rz-tb"><button class="btn btn-o sm" data-rs="auto">${ic('bolt')} Rédiger automatiquement</button><button class="btn btn-g sm" data-rs="ia">${ic('check')} Corriger avec l'IA interne</button><button class="btn btn-w sm" data-rs="chk">${ic('shield')} Vérifier la cohérence</button><button class="btn btn-w sm" data-rs="save">${ic('check')} Enregistrer</button></div>
+   <div class="rz-meta">${meta.map(m=>`<label class="fg"><span style="font-weight:700;font-size:13px">${m[1]}</span><input data-rf="${m[0]}" value="${esc(R[m[0]]||'')}" maxlength="200"></label>`).join('')}</div>
+   ${RSEC.map(s=>`<div class="rz-sec"><label for="rf_${s[0]}">${esc(s[1])}</label><textarea id="rf_${s[0]}" data-rf="${s[0]}" style="min-height:${s[2]*30}px">${esc(R[s[0]]||'')}</textarea></div>`).join('')}
+   <div class="rz-out" id="rzOut"></div>
+   <div class="rz-tb"><button class="btn btn-o sm" data-rs="pdf">${ic('print')} Rapport PDF</button><button class="btn btn-w sm" data-rs="doc">${ic('doc')} Word (.doc)</button><button class="btn btn-g sm" data-rs="xls">${ic('down')} Excel</button><button class="btn btn-w sm" data-rs="reset">${ic('refresh')} Vider le rapport</button></div>
+   <p class="rz-note">PDF : dans la fenêtre d'impression, choisissez « Enregistrer au format PDF ». L'en-tête officiel est celui défini dans « Visites et conformité > En-tête des rapports ».</p>`}
+async function resPaint8(){
+  const host=$$b('#rz8');if(!host)return;
+  if(!forms.length){host.innerHTML=`<div class="empty">${ic('bars','a-bounce')}<br>Créez d'abord un formulaire pour consolider ses réponses.</div>`;return}
+  if(!RV.cf||!fById(RV.cf))RV.cf=forms[0].id;const f=fById(RV.cf);
+  const all=subsOf(f),list=RV.cv==='valide'?all.filter(s=>s.status==='valide'):all;let keys=null;
+  if(f.quiz){try{keys=await S.keyGet(f.id)}catch(e){}}
+  await rzLoad(f);RZ.f=f;RZ.list=list;RZ.A=rzAn(f,list,keys);RV.rs=RV.rs||'syn';
+  host.innerHTML=`<div class="mtools"><select id="rzF" style="flex:1">${forms.map(x=>`<option value="${esc(x.id)}"${x.id===RV.cf?' selected':''}>${esc(x.title)}</option>`).join('')}</select>
+   <select id="rzV"><option value="all"${RV.cv==='all'?' selected':''}>Toutes les réceptions</option><option value="valide"${RV.cv==='valide'?' selected':''}>Réceptions validées uniquement</option></select></div>
+   <div class="rz-sub"><button class="btn btn-w sm${RV.rs==='syn'?' on':''}" data-rs="sub" data-v="syn">${ic('bars')} Statistiques et synthèse</button><button class="btn btn-w sm${RV.rs==='rap'?' on':''}" data-rs="sub" data-v="rap">${ic('doc')} Rapport automatisé</button></div>
+   <div id="rzBody">${RV.rs==='rap'?rzRepHTML():rzSynHTML()}</div>`}
+{const o=viewRem;viewRem=async function(t){await o(t);if(RV.tab==='res')await resPaint8()}}
+
+/* ---------- 8. exports ---------- */
+function rzMeta(){const R=RP8[RZ.f.id]||{};return{titre:R.titre||('RAPPORT DE CONSOLIDATION — '+RZ.f.title),periode:R.periode||'',lieu:R.lieu||'',fait:R.fait||''}}
+function rzDifRows(R){return(R.dif||'').split('\n').filter(x=>x.trim()).map(l=>{const c=l.split('|').map(x=>x.trim());return[c[0]||'',c[1]||'',c[2]||'']})}
+const rzPar=t=>String(t||'').split(/\n+/).filter(x=>x.trim()).map(l=>/^\s*-\s+/.test(l)?`<li>${esc(l.replace(/^\s*-\s+/,''))}</li>`:`<p>${esc(l)}</p>`).join('').replace(/(<li>.*?<\/li>)+/gs,m=>'<ul>'+m+'</ul>');
+function rzBodyHTML(withCharts){
+  const R=RP8[RZ.f.id]||{},M=rzMeta(),A=RZ.A,d=rzDifRows(R);
+  return `<h1>${esc(M.titre)}</h1><p class="mt">${[M.periode,M.lieu].filter(Boolean).map(esc).join(' · ')}</p>
+  <h2>Introduction</h2>${rzPar(R.intro)}
+  <h2>Résultats de la consolidation</h2>${rzPar(R.res)}
+  <table class="kp"><tr><th>Indicateur</th><th>Valeur</th></tr>${rzKpiRows(A).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
+  ${withCharts?`<div class="ch">${rzCharts(A)}</div>`:''}
+  ${d.length?`<h2>Difficultés rencontrées et solutions</h2><table class="kp"><tr><th>Nature</th><th>Difficulté</th><th>Solution</th></tr>${d.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>`:''}
+  <h2>Leçons apprises</h2>${rzPar(R.lec)}<h2>Recommandations</h2>${rzPar(R.rec)}<h2>Conclusion</h2>${rzPar(R.con)}
+  <p class="sg">${esc(M.fait)}</p><p class="ft">${esc(hdr8().pied)} · ${esc(new Date().toLocaleDateString('fr-FR'))}</p>`}
+function rzPrint(){
+  const h=hdr8(),Ad=window.__A||{};
+  const head=`<table class="hd"><tr><td style="width:20%"><img src="${esc(Ad.dep||'')}" style="height:64px"></td><td class="c"><b>${esc(h.rep)}</b><i>${esc(h.devise)}</i><span>${esc(h.min)}</span><em>${esc(h.dir)}</em></td><td style="width:20%;text-align:right"><img src="${esc(Ad.arm||'')}" style="height:64px"></td></tr></table>`;
+  const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+  const w=window.open('','_blank');if(!w)return toast('Fenêtre bloquée : autorisez les pop-up pour ce site.');
+  w.document.open();w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(rzMeta().titre)}</title><style>${css}</style><style>
+  html,body{background:#fff!important;color:#111;overflow:visible!important;height:auto!important}body{font:13px/1.5 Arial,sans-serif;margin:0;padding:18px;display:block!important}.pg{max-width:860px;margin:0 auto}
+  .hd{width:100%;border-collapse:collapse}.hd td{vertical-align:middle;text-align:center}.hd .c b{display:block;font-size:13px}.hd .c i{display:block;font-size:11px}.hd .c span{display:block;font-size:11px;margin-top:4px}.hd .c em{display:block;font-size:11px;font-style:normal;font-weight:700}
+  .pg h1{text-align:center;font-size:18px;margin:14px 0 4px;border-top:3px solid #FF6A00;border-bottom:3px solid #00A859;padding:6px 0}.mt{text-align:center;color:#444}.pg h2{font-size:15px;background:#0C2036;color:#fff;padding:5px 10px;margin:18px 0 8px;border-radius:4px}
+  .kp{width:100%;border-collapse:collapse;margin:8px 0}.kp th,.kp td{border:1px solid #999;padding:5px 8px;text-align:left;vertical-align:top}.kp th{background:#f4f4f4}.pg p{margin:6px 0;text-align:justify}.pg ul{margin:6px 0 6px 18px}.sg{margin-top:28px;text-align:right}.ft{text-align:center;font-size:10px;color:#666;margin-top:14px}
+  .ch .pn-card{box-shadow:none;border:1px solid #ddd;margin:10px 0;break-inside:avoid;overflow:visible}.bar{position:fixed;top:8px;right:8px}.bar button{padding:8px 14px;font-weight:700;background:#FF6A00;color:#fff;border:0;border-radius:8px;cursor:pointer}@media print{.bar{display:none}body{padding:0}}
+  </style></head><body><div class="bar"><button onclick="print()">Imprimer / Enregistrer en PDF</button></div><div class="pg">${head}${rzBodyHTML(true)}</div></body></html>`);w.document.close()}
+function rzDoc(){
+  const h=hdr8(),html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font:12pt Calibri,Arial}h1{text-align:center;font-size:16pt;color:#0C2036}h2{font-size:13pt;color:#FF6A00}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:4px 6px}th{background:#eee}.c{text-align:center}</style></head><body>
+  <p class="c"><b>${esc(h.rep)}</b><br>${esc(h.devise)}<br>${esc(h.min)}<br><b>${esc(h.dir)}</b></p>${rzBodyHTML(false)}</body></html>`;
+  dl('RAPPORT_'+slug6(RZ.f.title).toUpperCase()+'_'+fToday()+'.doc','\ufeff'+html,'application/msword')}
+async function rzXls(){
+  await ej6();const wb=new ExcelJS.Workbook();wb.creator='SIG-DATA — DEPS / MENAET';const A=RZ.A,R=RP8[RZ.f.id]||{};
+  const hd=ws=>{ws.getRow(1).eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFF6A00'}}})};
+  const a=wb.addWorksheet('SYNTHÈSE');a.columns=[{header:'Indicateur',width:60},{header:'Valeur',width:50}];hd(a);rzKpiRows(A).forEach(r=>a.addRow(r));
+  const b=wb.addWorksheet('RÉPARTITIONS');b.columns=[{header:'Question',width:60},{header:'Réponse',width:36},{header:'Effectif',width:12},{header:'Part',width:10}];hd(b);
+  A.yn.forEach(x=>{b.addRow([x.l,'Oui',x.oui,x.p]);b.addRow([x.l,'Non',x.non,1-x.p])});A.ch.forEach(x=>Object.entries(x.c).forEach(([k,v])=>b.addRow([x.l,k,v,x.n?v/x.n:0])));b.getColumn(4).numFmt='0.0%';
+  const d=wb.addWorksheet('DRENAET');d.columns=[{header:'DRENAET',width:40},{header:'Fiches',width:12}];hd(d);Object.entries(A.dren).sort((x,y)=>y[1]-x[1]).forEach(r=>d.addRow(r));
+  const r=wb.addWorksheet('RAPPORT');r.columns=[{header:'Section',width:34},{header:'Texte',width:120}];hd(r);r.addRow(['Titre',rzMeta().titre]);RSEC.forEach(s=>{const x=r.addRow([s[1].split(' — ')[0],R[s[0]]||'']);x.alignment={wrapText:true,vertical:'top'}});
+  dl6(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'RESULTATS_'+slug6(RZ.f.title).toUpperCase()+'_'+fToday()+'.xlsx')}
+
+/* ---------- 9. actions ---------- */
+let rzT=null;
+box.addEventListener('input',e=>{const t=e.target.closest&&e.target.closest('[data-rf]');if(!t||RV.tab!=='res'||!RZ.f)return;
+  (RP8[RZ.f.id]=RP8[RZ.f.id]||{})[t.dataset.rf]=t.value;clearTimeout(rzT);rzT=setTimeout(()=>{L6.set('sd8_rap_'+RZ.f.id,{R:RP8[RZ.f.id],maj:new Date().toISOString()})},500)});
+box.addEventListener('change',e=>{if(RV.tab!=='res')return;if(e.target.id==='rzF'||e.target.id==='rzV'){RV.cf=$$b('#rzF').value;RV.cv=$$b('#rzV').value;resPaint8()}});
+function rzRepaintTexts(){const R=RP8[RZ.f.id]||{};box.querySelectorAll('[data-rf]').forEach(el=>{el.value=R[el.dataset.rf]||''})}
+box.addEventListener('click',async e=>{
+  const t=e.target.closest&&e.target.closest('[data-rs]');if(!t||RV.tab!=='res'||!RZ.f||!isSA())return;const a=t.dataset.rs,f=RZ.f,R=RP8[f.id]=RP8[f.id]||{},out=()=>$$b('#rzOut');
+  try{
+  if(a==='sub'){RV.rs=t.dataset.v;return resPaint8()}
+  if(a==='tolap'){RV.rs='rap';return resPaint8()}
+  if(a==='copy')return copy(rzSyn(RZ.A).map(rzPlain).join('\n\n'));
+  if(a==='auto'){const D=rzDraft(RZ.A,f,RZ.list),has=[...RSEC.map(x=>x[0]),'titre','periode','lieu','fait'].some(k=>(R[k]||'').trim());
+    if(has&&!confirm('Remplacer les textes existants par la rédaction automatique ?\n\nVos modifications actuelles seront écrasées.'))return;
+    Object.assign(R,D);rzRepaintTexts();await rzSave(f,true);const o=out();if(o)o.innerHTML=`<div class="rz-li ok">${ic('check')}<span>Rapport rédigé à partir de ${RZ.A.n} fiche(s). Relisez-le, modifiez-le si besoin, puis cliquez sur « Corriger avec l'IA interne ».</span></div>`;return}
+  if(a==='ia'){const ch=[];['titre','periode','lieu','fait',...RSEC.map(x=>x[0])].forEach(k=>{const b=R[k]||'';if(!b.trim())return;const n=['titre','periode','lieu','fait'].includes(k)?rzProofLine(b,true):rzProof(k,b);if(n!==b){const bl=b.split('\n'),nl=n.split('\n');for(let i=0;i<Math.max(bl.length,nl.length);i++)if((bl[i]||'')!==(nl[i]||''))ch.push([k,bl[i]||'',nl[i]||''])}R[k]=n});
+    rzRepaintTexts();await rzSave(f,true);const o=out();if(o)o.innerHTML=ch.length?`<div class="rz-li ok">${ic('check')}<span><b>${ch.length} correction${ch.length>1?'s':''} appliquée${ch.length>1?'s':''}</b> (orthographe, accents, ponctuation, majuscules, pourcentages, mots répétés).</span></div>${ch.slice(0,8).map(c=>`<div class="rz-li"><span><small>Avant :</small> ${esc(rzCut(c[1],140))}<br><small>Après :</small> <b>${esc(rzCut(c[2],140))}</b></span></div>`).join('')}${ch.length>8?`<p class="rz-note">… et ${ch.length-8} autre(s).</p>`:''}`:`<div class="rz-li ok">${ic('check')}<span>Aucune correction nécessaire : le texte est déjà propre.</span></div>`;return}
+  if(a==='chk'){const r=rzCheck(R,RZ.A),o=out();if(o)o.innerHTML=r.map(x=>`<div class="rz-li ${x[0]}">${ic(x[0]==='ok'?'check':'alert')}<span>${esc(x[1])}</span></div>`).join('');return}
+  if(a==='save')return rzSave(f);
+  if(a==='reset'){if(!confirm('Vider tout le texte du rapport ?'))return;RP8[f.id]={};rzRepaintTexts();return rzSave(f,true)}
+  if(a==='pdf')return rzPrint();if(a==='doc')return rzDoc();if(a==='xls'){toast('Préparation du fichier Excel…');return await rzXls()}
+  }catch(x){toast(x.message||String(x))}});
 
 window.StatMenAuth={mode:S.mode};window.StatMenAPI={S,isSA:()=>isSA(),visibleAccounts:async()=>{await refresh();return users.map(u=>u.ident)}};
 })();
